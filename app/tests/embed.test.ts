@@ -9,7 +9,16 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DocDetailView } from '../src/DocPage'
 import { DataLine, LabelsNote, SiteFooter, SiteHeader } from '../src/PageFurniture'
-import { externalLinkProps, initEmbed, isAllowedOrigin, isEmbedded, parseEmbedQuery, themeFromMessage } from '../src/embed'
+import {
+  EMBED_PARENT_ORIGINS,
+  externalLinkProps,
+  initEmbed,
+  isAllowedOrigin,
+  isEmbedded,
+  parseEmbedQuery,
+  parseOriginList,
+  themeFromMessage,
+} from '../src/embed'
 import { core, detail } from './fixture'
 
 const BASE = 'https://explorer.example/'
@@ -38,32 +47,92 @@ describe('parseEmbedQuery', () => {
 })
 
 describe('isAllowedOrigin', () => {
-  it('accepts the three forms', () => {
+  const PREVIEW = 'https://preview.example.org'
+
+  it('accepts the website and a local parent page, with or without configured origins', () => {
+    for (const extra of [[], [PREVIEW]]) {
+      expect(isAllowedOrigin('https://thesafetystack.ai', extra)).toBe(true)
+      expect(isAllowedOrigin('http://127.0.0.1', extra)).toBe(true)
+      expect(isAllowedOrigin('http://127.0.0.1:8765', extra)).toBe(true)
+    }
+    // the default list is the build's VITE_EMBED_PARENT_ORIGINS; the two built-in forms hold whatever it is
     expect(isAllowedOrigin('https://thesafetystack.ai')).toBe(true)
-    expect(isAllowedOrigin('https://stack-model-explorer.gavento.workers.dev')).toBe(true)
-    expect(isAllowedOrigin('https://a.b-c.gavento.workers.dev')).toBe(true)
-    expect(isAllowedOrigin('http://127.0.0.1')).toBe(true)
     expect(isAllowedOrigin('http://127.0.0.1:8765')).toBe(true)
+  })
+
+  it('accepts a configured origin exactly', () => {
+    expect(isAllowedOrigin(PREVIEW, [PREVIEW])).toBe(true)
+    expect(isAllowedOrigin('http://localhost:5173', ['http://localhost:5173', PREVIEW])).toBe(true)
+    expect(isAllowedOrigin(PREVIEW, [])).toBe(false)
   })
 
   it('rejects look-alikes and everything else', () => {
     for (const o of [
       'https://thesafetystack.ai.evil.example',
-      'https://evilgavento.workers.dev',
       'http://127.0.0.1.evil.example',
-      'https://gavento.workers.dev.evil.example',
       'http://localhost:5173',
-      'https://gavento.workers.dev',
       'http://thesafetystack.ai',
       'https://www.thesafetystack.ai',
       'https://thesafetystack.ai:8443',
-      'https://x.gavento.workers.dev:8443',
       'https://127.0.0.1',
       'http://127.0.0.1:',
+      // look-alikes of a configured origin
+      'https://preview.example.org.evil.example',
+      'https://evilpreview.example.org',
+      'https://x.preview.example.org',
+      'https://preview.example.org:8443',
+      'http://preview.example.org',
+      'https://preview.example.org/',
+      'https://preview.example',
+      // any personal or preview host not configured
+      'https://explorer.someone.workers.dev',
       'null',
       '',
     ])
-      expect(isAllowedOrigin(o), o).toBe(false)
+      expect(isAllowedOrigin(o, [PREVIEW]), o).toBe(false)
+  })
+
+  it('allows nothing further by default', () => {
+    // EMBED_PARENT_ORIGINS is empty unless VITE_EMBED_PARENT_ORIGINS was set for this run
+    if (!import.meta.env.VITE_EMBED_PARENT_ORIGINS) {
+      expect(EMBED_PARENT_ORIGINS).toEqual([])
+      expect(isAllowedOrigin(PREVIEW)).toBe(false)
+    }
+  })
+})
+
+describe('parseOriginList', () => {
+  it('is empty for an unset or blank setting', () => {
+    expect(parseOriginList(undefined)).toEqual([])
+    expect(parseOriginList('')).toEqual([])
+    expect(parseOriginList(' , ,')).toEqual([])
+  })
+
+  it('reads comma-separated exact origins, trimmed, in order', () => {
+    expect(parseOriginList('https://preview.example.org')).toEqual(['https://preview.example.org'])
+    expect(parseOriginList(' https://a.example , http://localhost:5173,https://b.example:8443, ')).toEqual([
+      'https://a.example',
+      'http://localhost:5173',
+      'https://b.example:8443',
+    ])
+  })
+
+  it('throws on anything that is not exactly an http(s) origin', () => {
+    for (const v of [
+      'https://a.example/',
+      'https://a.example/path',
+      'https://a.example?x=1',
+      'a.example',
+      '*.example.org',
+      'https://*.example.org',
+      'https://A.example',
+      'https://a.example:443',
+      'ftp://a.example',
+      'null',
+      'https://a.example https://b.example',
+      'https://ok.example,https://a.example/',
+    ])
+      expect(() => parseOriginList(v), v).toThrow(/VITE_EMBED_PARENT_ORIGINS/)
   })
 })
 

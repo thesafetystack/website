@@ -5,8 +5,9 @@
 //    the website header is not drawn); `theme=dark|light` sets the initial colour scheme, embedded or
 //    not, without storing it. index.html's pre-paint script reads the same two parameters, so the first
 //    frame is already right; keep the two in step.
-//  - which window origins may set the theme by `postMessage`: the website, its preview workers, and a
-//    local parent page. Nothing else is accepted and nothing is sent back.
+//  - which window origins may set the theme by `postMessage`: the website, a local parent page, and the
+//    origins named at build time in `VITE_EMBED_PARENT_ORIGINS`. Nothing else is accepted and nothing
+//    is sent back.
 //  - the one message accepted: `{type: "tss-theme", theme: "dark" | "light"}`.
 //
 // In embedded mode every link that leaves the explorer opens in a new tab (`externalLinkProps`), so the
@@ -32,13 +33,38 @@ export function parseEmbedQuery(href: string): EmbedQuery {
   return { embed: q.get('embed') === '1', theme: theme === 'dark' || theme === 'light' ? theme : null }
 }
 
-const WORKERS_ORIGIN = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.gavento\.workers\.dev$/
 const LOCAL_ORIGIN = /^http:\/\/127\.0\.0\.1(?::\d{1,5})?$/
 
-/** May a window of this origin set the theme? Exactly `https://thesafetystack.ai`, `https://` with a
- *  host ending in `.gavento.workers.dev` (no port), or `http://127.0.0.1` with any port. */
-export function isAllowedOrigin(origin: string): boolean {
-  return origin === 'https://thesafetystack.ai' || WORKERS_ORIGIN.test(origin) || LOCAL_ORIGIN.test(origin)
+/** The origins of a comma-separated list such as `VITE_EMBED_PARENT_ORIGINS`: entries trimmed, empty
+ *  entries dropped. Each entry must be exactly an `http:` or `https:` origin (scheme, host, optional
+ *  port; no path, no trailing slash, no wildcard); anything else throws, so a mistyped setting stops
+ *  the page instead of silently allowing nothing or the wrong thing. */
+export function parseOriginList(value: string | undefined): string[] {
+  const out: string[] = []
+  for (const raw of (value ?? '').split(',')) {
+    const entry = raw.trim()
+    if (entry === '') continue
+    let origin: string | null = null
+    try {
+      const u = new URL(entry)
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && !entry.includes('*')) origin = u.origin
+    } catch {
+      origin = null
+    }
+    if (origin !== entry) throw new Error(`VITE_EMBED_PARENT_ORIGINS: ${JSON.stringify(entry)} is not an exact http(s) origin`)
+    out.push(entry)
+  }
+  return out
+}
+
+/** Further parent origins, fixed at build time: `VITE_EMBED_PARENT_ORIGINS`, comma-separated exact
+ *  origins, empty when unset. */
+export const EMBED_PARENT_ORIGINS: readonly string[] = parseOriginList(import.meta.env.VITE_EMBED_PARENT_ORIGINS)
+
+/** May a window of this origin set the theme? Exactly `https://thesafetystack.ai`, `http://127.0.0.1`
+ *  with any port, or exactly one of `extra` (by default the build's `VITE_EMBED_PARENT_ORIGINS`). */
+export function isAllowedOrigin(origin: string, extra: readonly string[] = EMBED_PARENT_ORIGINS): boolean {
+  return origin === 'https://thesafetystack.ai' || LOCAL_ORIGIN.test(origin) || extra.includes(origin)
 }
 
 /** The theme a message asks for, or null for anything that is not exactly the accepted message. */

@@ -147,9 +147,21 @@ The page can be shown in an iframe of the project website. With `?embed=1` in th
 the `#`) the explorer's copy of the website header is not rendered; everything else stays. `theme=dark`
 or `theme=light` sets the initial colour scheme. In embedded mode the page also accepts
 `window.postMessage` messages `{type: "tss-theme", theme: "dark" | "light"}` from
-`https://thesafetystack.ai`, from hosts under `gavento.workers.dev` and from `http://127.0.0.1` (for
-local testing), and nothing else; it sends no messages and does not report its route to the parent.
-Links that leave the explorer open in a new tab. Nothing in the build restricts framing.
+`https://thesafetystack.ai`, from `http://127.0.0.1` with any port (for local testing), and from the
+origins named in `VITE_EMBED_PARENT_ORIGINS` at build time, and nothing else; it sends no messages and
+does not report its route to the parent. Links that leave the explorer open in a new tab. Nothing in the
+build restricts framing.
+
+`VITE_EMBED_PARENT_ORIGINS` is a comma-separated list of exact origins (scheme, host and port if not the
+default; no path, no trailing slash, no wildcards), empty by default. Set it in the environment of
+`pnpm build`, for example for a staging copy of the website:
+
+```bash
+VITE_EMBED_PARENT_ORIGINS=https://staging.example.org pnpm build
+```
+
+An entry that is not exactly an origin stops the page with an error naming the entry, rather than being
+ignored.
 
 ## Licence of the content
 
