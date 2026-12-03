@@ -135,7 +135,8 @@ pnpm build          # tsc + vite build -> app/dist (includes the data)
 The unit tests and the build need only `export/fixture/`, not step 1; without step 1 the development
 server and the build have no data to show.
 
-`export.py --release-dir DIR` reads an already downloaded release; `--taxonomies-dir DIR` takes the
+`export.py --release-dir DIR` reads an already downloaded release (it does not create `export/.cache/`,
+where the checks below write their outputs: create it first); `--taxonomies-dir DIR` takes the
 taxonomy files from a clone of the data repository instead (same checksums required); `--fixture`
 regenerates `export/fixture/`; `--technique-groups FILE` reads another grouping file.
 
@@ -156,7 +157,8 @@ Both checks write into the git-ignored `export/.cache/` and exit non-zero on any
 reads the release a second way (DuckDB over the parquet) without the export's code; the page check
 serves `app/dist`, drives it in headless Chromium through Playwright (set `CHROMIUM_PATH` to use a
 Chromium binary other than Playwright's own) and compares the rendered numbers with the values the data
-check computed. Each takes a minute or two. Then deploy `app/dist` (see "Deploying").
+check computed. The data check takes under a minute, the page check about four minutes. Then deploy
+`app/dist` (see "Deploying").
 
 ## Deploying
 
