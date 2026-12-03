@@ -4,7 +4,7 @@
 // sequence (export, tests and build, the data and page checks, `npx wrangler deploy`), the worker name,
 // the build's size against Cloudflare's limits and what a deploy publishes.
 {
-  "name": "model-roles-explorer",
+  "name": "the-safety-stack-explorer",
   "compatibility_date": "2026-01-01",
   "assets": {
     "directory": "./app/dist",

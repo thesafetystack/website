@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["pyarrow", "pyyaml", "typer"]
 # ///
-"""Static export for the model explorer: one public dataset release in, the app's JSON files out.
+"""Static export for the dataset explorer: one public dataset release in, the app's JSON files out.
 
 Input is a release of The Safety Stack dataset on Hugging Face (`release.json`, `data/corpus.parquet` and
 the newest `models` and `orgs` taxonomies the release lists), either downloaded here (`--release TAG`, into
@@ -63,7 +63,7 @@ HF_RESOLVE = "https://huggingface.co/datasets/{repo}/resolve/{tag}/{path}"
 HF_TREE = "https://huggingface.co/datasets/{repo}/tree/{tag}"
 # The repository a `--release TAG` download reads from; a release's own `hf_repo` must agree with it.
 HF_REPO = "thesafetystack/the-safety-stack"
-USER_AGENT = "model-explorer-export/1"
+USER_AGENT = "the-safety-stack-explorer-export/1"
 
 CORPUS_PATH = "data/corpus.parquet"
 DETAIL_BUCKETS = 4096

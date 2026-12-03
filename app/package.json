@@ -1,8 +1,12 @@
 {
-  "name": "model-roles-explorer",
+  "name": "the-safety-stack-explorer",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite --host",
     "build": "tsc && vite build",
