@@ -1,16 +1,24 @@
-# Dataset explorer
+# The Safety Stack dataset explorer
 
-A static, client-side explorer of [The Safety Stack](https://thesafetystack.ai/) dataset: which AI
-models its documents name and in what role, and which safety techniques they discuss. It is a prototype: a
-reading aid for the dataset's model annotations, not a finished product.
+A static web page for browsing [The Safety Stack](https://thesafetystack.ai/) dataset: which AI models its
+documents name and in what role, and which safety techniques they discuss.
+
+It runs at <https://stack-model-explorer.gavento.workers.dev/>, and the project website shows it in a
+frame. It is a prototype: a reading aid for the dataset's annotations, not a finished product.
+
+## How it relates to the rest of the project
 
 - Data: the public dataset release on Hugging Face,
   [`thesafetystack/the-safety-stack`](https://huggingface.co/datasets/thesafetystack/the-safety-stack),
-  one release tag per build.
+  one release tag per build. The explorer depends on nothing else: no database, no API, no credentials.
 - Vocabularies: the models catalogue and the organisation vocabulary that the release ships (the same
-  files as in the [data repository](https://github.com/thesafetystack/the-safety-stack)).
+  files as in the [data repository](https://github.com/thesafetystack/the-safety-stack), CC0).
+- The dataset's processing pipeline is in its own repository,
+  [`thesafetystack/the-safety-stack-pipeline`](https://github.com/thesafetystack/the-safety-stack-pipeline)
+  (MIT); the explorer does not use its code, only the release it produces.
+- The [website](https://thesafetystack.ai/) embeds the explorer in a frame (see "Embedded mode").
 - No backend: an export script turns one release into JSON files, and a Vite + React + TypeScript
-  single-page app (hash router) reads them. The whole thing deploys as static files (`DEPLOY.md`).
+  single-page app (hash router) reads them. The whole thing is a static site (see "Deploying").
 
 The labels shown are a language model's readings of public documents. They record what a document says,
 not whether it is true, and have not been individually verified; the dataset card reports how well they
@@ -64,12 +72,17 @@ abstracts or other text from elsewhere, and makes no third-party request at run 
 ## Layout
 
 ```
+LICENSE                   MIT, for the code (see "Licence")
+wrangler.jsonc            Cloudflare Workers static-assets configuration (see "Deploying")
+.github/workflows/ci.yml  unit tests, build and lint on every push and pull request
 export/export.py          release -> app/public/data (uv script; pyarrow, pyyaml)
 export/check_data.py      independent check of the built data against the release (uv script; DuckDB)
 export/channel_orgs.yaml  own-publication channels -> organisation ids
 export/technique-groups-0.2.0-draft.yaml   draft grouping of the techniques (rows of #/techniques)
 export/fixture/           a small export (20 release documents) for the tests
 app/                      Vite + React 18 + TypeScript (strict) + zod
+  package.json            pins pnpm (packageManager) and Node 20 or later (engines)
+  pnpm-workspace.yaml     makes app/ its own pnpm workspace root
   src/contracts.ts        schemas of every data file, the in-memory row
   src/api.ts              loaders (chunks, buckets), error kinds
   src/site-tokens.css     everything borrowed from the website's style, in one file
@@ -78,11 +91,7 @@ app/                      Vite + React 18 + TypeScript (strict) + zod
   tests/                  vitest
   scripts/check-pages.mjs headless-browser check of the production build
   scripts/screenshot.mjs  screenshots of every view
-wrangler.jsonc            static-assets deployment (see DEPLOY.md)
 ```
-
-`DESIGN.md` and `WAVES.md` describe the first prototype of August 2026, which read an internal
-database; they are kept as history and no longer describe the data path.
 
 ## Data files
 
@@ -105,9 +114,11 @@ The export verifies every input file against the sha256 and size recorded in the
 the manifest or an id is missing from a taxonomy. It reads no environment variables and needs no
 credentials. Output is deterministic.
 
-## Running it
+## Running it locally
 
-Requirements: [uv](https://docs.astral.sh/uv/), Node 20 or later, pnpm.
+Requirements: [uv](https://docs.astral.sh/uv/), Node 20 or later, and pnpm 10.34.9 (the version
+`app/package.json` pins; where pnpm is not installed, `npx pnpm@10.34.9 <command>` works in its place).
+`app/` is its own pnpm workspace, so it installs the same way inside another pnpm workspace.
 
 ```bash
 # 1. data for one release (downloads about 90 MB into export/.cache/, takes about a minute)
@@ -119,21 +130,51 @@ pnpm install
 pnpm dev            # development server
 pnpm test           # unit and render tests (vitest, on export/fixture)
 pnpm build          # tsc + vite build -> app/dist (includes the data)
-
-# 3. checks on the built data and on the built pages (outputs go to the git-ignored export/.cache/)
-cd ..
-uv run export/check_data.py --release-dir export/.cache/release-2026-11-22 \
-    --pages export/.cache/expected-pages.json
-(cd app && node scripts/check-pages.mjs --expected ../export/.cache/expected-pages.json \
-    --out ../export/.cache/pages-check)
 ```
+
+The unit tests and the build need only `export/fixture/`, not step 1; without step 1 the development
+server and the build have no data to show.
 
 `export.py --release-dir DIR` reads an already downloaded release; `--taxonomies-dir DIR` takes the
 taxonomy files from a clone of the data repository instead (same checksums required); `--fixture`
 regenerates `export/fixture/`; `--technique-groups FILE` reads another grouping file.
 
-To refresh for a new weekly release: run step 1 with the new tag, then `pnpm build`, the two checks, and
-deploy (`DEPLOY.md`).
+## Updating to a new release
+
+The dataset has weekly releases. For a new tag (here `release-2026-11-22`), from the repository root:
+
+```bash
+uv run export/export.py --release release-2026-11-22                  # data for the release
+(cd app && pnpm install --frozen-lockfile && pnpm test && pnpm build)  # tests, production build -> app/dist
+uv run export/check_data.py --release-dir export/.cache/release-2026-11-22 \
+    --pages export/.cache/expected-pages.json                           # built data against the release
+(cd app && node scripts/check-pages.mjs --expected ../export/.cache/expected-pages.json \
+    --out ../export/.cache/pages-check)                                 # built pages in a headless browser
+```
+
+Both checks write into the git-ignored `export/.cache/` and exit non-zero on any failure. The data check
+reads the release a second way (DuckDB over the parquet) without the export's code; the page check
+serves `app/dist`, drives it in headless Chromium through Playwright (set `CHROMIUM_PATH` to use a
+Chromium binary other than Playwright's own) and compares the rendered numbers with the values the data
+check computed. Each takes a minute or two. Then deploy `app/dist` (see "Deploying").
+
+## Deploying
+
+The build is a static site in `app/dist`: for release 2026-11-22 about 221 MB in about 5,270 files, the
+largest about 2.8 MB, almost all of it under `data/`. Asset and data URLs are relative, so any static
+host can serve it, at a site root or under a path. The views are hash routes, so the server only ever
+sees requests for `/` and for files; a data file that does not exist is shown as "not found" whether the
+host answers 404 or falls back to `index.html`.
+
+`wrangler.jsonc` is a working configuration for Cloudflare Workers static assets (no edge code, no
+account id; `npx wrangler deploy` with a logged-in Wrangler). The worker's `name` decides its address:
+deploying under `the-safety-stack-explorer` does not update the copy at the current address, which runs
+under another worker name. Cloudflare's limits for Workers static assets (20,000 files per version on
+the free plan, 25 MiB per file, as read in November 2026) leave room; the export refuses to write a file
+above 20 MiB. The numbers of a run are in `app/public/data/export-summary.json`.
+
+A deploy publishes everything under `app/dist`: the app, and the data built from the public release
+(titles, bylines, quotes and annotations as the release ships them).
 
 ## Style
 
@@ -163,10 +204,17 @@ VITE_EMBED_PARENT_ORIGINS=https://staging.example.org pnpm build
 An entry that is not exactly an origin stops the page with an error naming the entry, rather than being
 ignored.
 
-## Licence of the content
+## Licence
 
-The annotations and taxonomies are released by the project under CC0 1.0; titles, bylines and quoted
-excerpts are third-party material and remain their owners' (see the dataset's `LICENSE`). To report an
-error or ask for a correction, use the data repository's
+The code is under the MIT licence (`LICENSE`). Two parts of the repository are data rather than code and
+follow the dataset's terms: `export/fixture/` (a small export of 20 documents of the release) and the
+technique grouping file `export/technique-groups-0.2.0-draft.yaml`. The annotations and taxonomies are
+released by the project under CC0 1.0; titles, bylines and quoted excerpts are third-party material and
+remain their owners' (see the dataset's `LICENSE`).
+
+## Contact
+
+The explorer is made by The Safety Stack contributors. To report an error or ask for a correction in the
+data, use the data repository's
 [issue forms](https://github.com/thesafetystack/the-safety-stack/issues/new/choose) or write to
-info@thesafetystack.ai.
+info@thesafetystack.ai. Takedown requests: takedown@thesafetystack.ai.
