@@ -1,6 +1,6 @@
 // Vocabulary-tree helpers. The vocab arrives as a flat `{node_id: node}` map; every view that
 // filters or rolls up by model needs the parent→children edge and subtree closure, so it is built
-// once here and memoised by the caller. Wave 2's `/model/:node` subtree rollup uses the same index.
+// once here and memoised by the caller. The `/model/:node` subtree rollup uses the same index.
 
 import type { Core, VocabNode } from './contracts'
 
@@ -61,7 +61,7 @@ export function buildVocabIndex(core: Core): VocabIndex {
 }
 
 /** The node plus every descendant. Filtering by a family means "this family or anything under it"
- *  (DESIGN §3: pages are node-generic with subtree rollup). */
+ *  (pages are node-generic with subtree rollup). */
 export function subtree(idx: VocabIndex, root: string): Set<string> {
   const out = new Set<string>()
   const stack = [root]

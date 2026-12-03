@@ -1,4 +1,4 @@
-// nodeLabel's docstring promised disambiguation the function did not do (wave-1 review finding).
+// nodeLabel's docstring once promised disambiguation the function did not do.
 // These tests run against the real catalogue in the committed fixture (models 1.1.0, all 1,877
 // entries), where 89 display names are carried by more than one node — nearly all of them a family
 // and its flagship model.

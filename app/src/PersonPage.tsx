@@ -1,4 +1,4 @@
-// `#/person/:name` — author page (DESIGN §3 page 6).
+// `#/person/:name` — author page.
 //
 // The document set comes from `api.loadAuthorDocs(name)` (the inverted index over the FULL bylines,
 // `authors/<bucket>.json`), NOT from `DocRow.a`, which keeps only the first six names and would

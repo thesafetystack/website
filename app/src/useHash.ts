@@ -1,4 +1,4 @@
-// Hand-rolled hash routing (strata precedent: demos/strata/app/src/App.tsx). All the routes are
+// Hand-rolled hash routing. All the routes are
 // declared here, and the one history mechanism a view adds on top of them: a cell drawer's own
 // history entry (`useDrawerHistory`).
 

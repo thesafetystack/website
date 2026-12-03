@@ -1,5 +1,5 @@
-// palette.ts is the single colour/role authority (DESIGN §4) and every aggregate view in later
-// waves picks a cell colour via rolePrecedence. These tests pin the precedence order and the
+// palette.ts is the single colour/role authority and every aggregate view
+// picks a cell colour via rolePrecedence. These tests pin the precedence order and the
 // strength ramp — the two things a careless edit would quietly invert.
 
 import { readFileSync } from 'node:fs'
@@ -156,7 +156,7 @@ describe('expandCodes', () => {
   })
 })
 
-// The wave-1 rule was "white ink at strength >= 3", which is backwards wherever the alpha ramp
+// An earlier rule was "white ink at strength >= 3", which is backwards wherever the alpha ramp
 // keeps the composite light: 44.7% of the 40 cells failed AA, the worst at 1.6:1. The ink is now
 // derived from the composited fill, and this test recomputes the whole grid so that a future hue
 // edit that reopens the problem is a failing test rather than an unreadable badge.
@@ -184,7 +184,7 @@ describe('chip contrast (WCAG AA)', () => {
 
   it('is dark ink nearly everywhere — only the darkest fills flip', () => {
     const white = cells.filter(({ role, strength }) => roleInk(role, strength) === INK_LIGHT)
-    // Documented outcome of the wave-1.5 hue pass, not an arbitrary number: analyzed_internals at
+    // Documented outcome of an earlier hue pass, not an arbitrary number: analyzed_internals at
     // 3–4 and discussed at 4 are the only fills dark enough to need paper-coloured ink.
     expect(white.map((c) => `${c.role}@${c.strength}`).sort()).toEqual([
       'analyzed_internals@3',
@@ -248,7 +248,7 @@ describe('microbadge chip', () => {
   })
 
   it('is much lighter than the matrix-cell fill it replaced', () => {
-    // The wave-3 complaint in one assertion: at full strength the chip used to be the saturated hue
+    // The earlier complaint in one assertion: at full strength the chip used to be the saturated hue
     // itself. Cells and timeline dots still use that ramp — `roleColor` is untouched — but a chip
     // sitting inside a line of text does not.
     for (const role of ROLES) {

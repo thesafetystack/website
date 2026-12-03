@@ -122,7 +122,7 @@ export function pubPoint(text: string | null | undefined): PubPoint | null {
 }
 
 /** Deterministic 0..1 from a string — the spread of a year-granularity dot inside its year band.
- *  Keyed on the doc id rather than the row index (strata's `jit` uses the index) so a dot does not
+ *  Keyed on the doc id rather than the row index so a dot does not
  *  jump when the list is filtered or re-sorted; the same doc sits in the same place every render.
  *  FNV-1a, 32-bit. */
 export function spreadOf(key: string): number {

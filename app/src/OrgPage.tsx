@@ -1,4 +1,4 @@
-// `#/org/:id` — the organisation side of the same shape (DESIGN §3 page 5).
+// `#/org/:id` — the organisation side of the same shape as the model page.
 //
 // A document's organisations rest on two bases (export/channel_orgs.yaml and the release's
 // affiliation annotation):

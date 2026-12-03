@@ -38,7 +38,7 @@ function useRowHeight(): number {
   }, [])
   return phone ? DOC_ROW_HEIGHT_PHONE : DOC_ROW_HEIGHT
 }
-const BADGE_NODES = 5 // top-precedence nodes shown per row (DESIGN §2: microbadges, not a table)
+const BADGE_NODES = 5 // top-precedence nodes shown per row (microbadges, not a table)
 
 /** Slug the doc page and the row list use for "no organisation recorded". `OrgPage` treats it as a
  *  first-class slug rather than a not-found: it is the largest single group of the corpus. */

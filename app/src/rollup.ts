@@ -245,7 +245,7 @@ function touches(doc: DocRow, nodes: ReadonlySet<string>, opts: TouchOpts): bool
   return false
 }
 
-/** Docs with signal on `root` or anything under it (DESIGN §3 — pages are node-generic with
+/** Docs with signal on `root` or anything under it (pages are node-generic with
  *  subtree rollup). Order is preserved from `docs`, which is doc_id order from the export. */
 export function docsTouchingSubtree(
   docs: readonly DocRow[],
@@ -335,7 +335,7 @@ export function aggregateCells<Cell>(
 }
 
 // --- ready-made reducers ---------------------------------------------------------------------------
-// The two the DESIGN §4 lenses need. Kept here rather than in the matrix page so a model or org
+// The two the matrix lenses need. Kept here rather than in the matrix page so a model or org
 // page can show the same numbers without copying the fold.
 
 export interface CountCell {

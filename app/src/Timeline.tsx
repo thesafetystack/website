@@ -1,7 +1,7 @@
 // The subtree timeline: every document that says something about this node or its descendants, as a
 // dot on a publication-date axis, over the lifecycle dates of the subtree's models.
 //
-// Hand-rolled SVG in the strata `Stratigraph.tsx` idiom — a fixed-width plot inside a scroller, one
+// Hand-rolled SVG — a fixed-width plot inside a scroller, one
 // pass over a precomputed layout, `<title>` for tooltips, no chart library. All of the arithmetic
 // that matters lives in `subtreeRollup.buildTimelineModel` and `partialDate`; this file is geometry.
 //
@@ -29,7 +29,7 @@ const YEAR_BAND = 34
 const MARK_BAND = 70
 const LABEL_GAP = 76 // px between two marker labels before the later one is dropped to a tooltip
 
-/** Lifecycle markers are drawn in the reserved neutral band (DESIGN §4: orgs and models get shades
+/** Lifecycle markers are drawn in the reserved neutral band (orgs and models get shades
  *  that can never be mistaken for a role hue). One shade, not a ramp — the markers all mean the same
  *  thing, and colouring them differently would imply a distinction that is not there. */
 const MARKER_STYLE = flatStyle(orgShade(1, 2, 'light'), orgShade(1, 2, 'dark')) as CSSProperties

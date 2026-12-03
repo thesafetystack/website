@@ -1,4 +1,4 @@
-// `#/model/:node_id` — the node-generic entity page (DESIGN §3 page 4).
+// `#/model/:node_id` — the node-generic entity page.
 //
 // ONE page serves families, groups and models. The catalogue is a tree and the corpus talks about
 // every level of it — "Llama" as a lineage, "Llama 3" as a release series, "llama-3.1-8b" as a
@@ -340,7 +340,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** A lifecycle date exactly as the vocabulary stores it, plus what granularity it actually has.
- *  "2024" is not January 2024 and must not be rendered as a day (contracts.ts, DESIGN §1). */
+ *  "2024" is not January 2024 and must not be rendered as a day (contracts.ts). */
 function LifecycleDate({ raw }: { raw: string | null }) {
   if (!raw) return <span className="muted">—</span>
   const parsed = parsePartialDate(raw)

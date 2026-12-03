@@ -1,4 +1,4 @@
-// The single colour/role source for the whole app (DESIGN §4). Everything that draws a role —
+// The single colour/role source for the whole app. Everything that draws a role —
 // microbadges, the doc-page roles table, the matrix cells and the timeline — imports from here. Pure
 // data → colour functions, no React, no DOM: each matrix lens (density, role mix) is one function of
 // the same shape.
@@ -27,7 +27,7 @@ export function isRole(s: string): s is Role {
 
 export type Cluster = 'reference' | 'use' | 'study' | 'origin'
 
-/** Two-letter chip codes (DESIGN §4: `in`, `ev`, `bo`, …). Unique across the ten roles. */
+/** Two-letter chip codes (`in`, `ev`, `bo`, …). Unique across the ten roles. */
 export const ROLE_CODE: Record<Role, string> = {
   mentioned: 'mn',
   cited_work: 'cw',
@@ -160,11 +160,11 @@ export const CLUSTER_LABEL: Record<Cluster, string> = {
   origin: 'origin',
 }
 
-/** Hue families per cluster (DESIGN §4): reference muted blue-gray, use green/teal, study
+/** Hue families per cluster: reference muted blue-gray, use green/teal, study
  *  orange/purple, origin gold. Roles within a cluster get distinct shades of the family so a
  *  badge is readable on its own, not only relative to its neighbours.
  *
- *  Five of the ten were nudged in lightness in wave 1.5 (cited_work, discussed, built_on, modified
+ *  Five of the ten were nudged in lightness earlier (cited_work, discussed, built_on, modified
  *  lighter; analyzed_internals darker) because at some strength their chip landed in the band where
  *  NEITHER dark nor white ink reaches WCAG AA 4.5:1 — see the dead-band note on `inkOn`. The nudge
  *  is the minimum lightness change that clears the band with margin; hue and saturation are
@@ -203,7 +203,7 @@ export const ROLE_HUE_DARK: Record<Role, string> = {
   introduced: '#eac57b',
 }
 
-/** Precedence, strongest first (DESIGN §4). Index in this array IS the rank. */
+/** Precedence, strongest first. Index in this array IS the rank. */
 export const ROLE_PRECEDENCE: readonly Role[] = [
   'introduced',
   'analyzed_internals',
@@ -279,9 +279,9 @@ export const PAGES: Record<Scheme, readonly string[]> = {
 
 // --- contrast -------------------------------------------------------------------------------------
 // Chips are drawn as a translucent hue over the page, so their EFFECTIVE colour is the composite,
-// and the ink has to be chosen from that composite rather than from the strength. Wave 1 flipped to
-// white ink at strength >= 3, which is backwards where alpha keeps the composite light: measured on
-// the wave-1 hues, 44.7% of the 40 (role, strength) cells failed WCAG AA 4.5:1, worst at 1.6:1.
+// and the ink has to be chosen from that composite rather than from the strength. An earlier version
+// flipped to white ink at strength >= 3, which is backwards where alpha keeps the composite light;
+// measured on its hues, 44.7% of the 40 (role, strength) cells failed WCAG AA 4.5:1, worst at 1.6:1.
 
 /** The two inks the app draws on coloured fills in the light scheme — the site's body ink and
  *  paper. Nothing else is used, so a cell that fails with both is a palette bug, not a styling
@@ -408,9 +408,10 @@ function hexToHsl(hex: string): [number, number, number] {
 }
 
 // --- the microbadge chip -----------------------------------------------------------------------
-// A chip is a different surface from a matrix cell, and painting them the same way was the wave-3
-// complaint: at strength 3–4 a saturated fill behind 4–6 characters of label is a loud block in the
-// middle of a text row, and ten of them in a doc list read as a colour bar rather than as words.
+// A chip is a different surface from a matrix cell, and painting them the same way was what
+// went wrong in an earlier version: at strength 3–4 a saturated fill behind 4–6 characters of label
+// is a loud block in the middle of a text row, and ten of them in a doc list read as a colour bar
+// rather than as words.
 //
 // The chip therefore inverts the emphasis: a LIGHT tinted fill, a thin border in the role hue, and
 // the label in a dark ink of the same hue. Strength moves the fill tint and the border darkness
@@ -543,8 +544,8 @@ export function flatStyle(light: string, dark: string): PaintVars {
 }
 
 // --- neutral band for orgs and models ---------------------------------------------------------------
-// DESIGN §4: "Orgs/models get shades within a reserved neutral band so they never collide with role
-// hues." Warm tan/brown, because the reference cluster already owns the gray-blues. Chosen so an
+// Orgs and models get shades within a reserved neutral band so they never collide with role
+// hues. Warm tan/brown, because the reference cluster already owns the gray-blues. Chosen so an
 // org chip can never be mistaken for a role chip at a glance and never has to compete with one for
 // meaning.
 
@@ -663,7 +664,7 @@ export function paintDensity(count: number, max: number): CellPaint {
   return { ...light, dark, weight: w, label: `${count} docs` }
 }
 
-/** Role-mix lens — the highest-precedence role present, shaded by its strength (DESIGN §4). */
+/** Role-mix lens — the highest-precedence role present, shaded by its strength. */
 export function paintRoleMix(roles: RolesMap): CellPaint {
   const role = rolePrecedence(roles)
   if (!role) return EMPTY_PAINT
@@ -705,7 +706,7 @@ export function resetCodeWarnings(): void {
 }
 
 /** The highest-precedence role present in a `{role: strength}` map, or null if the map is empty.
- *  Precedence is by role rank alone (DESIGN §4) — strength does not reorder, it only shades. */
+ *  Precedence is by role rank alone — strength does not reorder, it only shades. */
 export function rolePrecedence(roles: RolesMap): Role | null {
   let best: Role | null = null
   for (const [key, strength] of Object.entries(roles)) {

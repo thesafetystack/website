@@ -71,7 +71,7 @@ export interface RoleDistRow {
 }
 
 export interface RoleDistribution {
-  /** all ten roles, in DESIGN §4 precedence order; a role with no evidence stays as a zero row so
+  /** all ten roles, in precedence order (palette.ts); a role with no evidence stays as a zero row so
    *  the reader sees the absence rather than a shorter chart */
   rows: RoleDistRow[]
   /** docs with at least one role on the subtree (all of `docs` when they come from
