@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: the runner's Node, and the pnpm version app/package.json pins
+        run: |
+          node --version
+          echo "PNPM=$(node -p "require('./package.json').packageManager")" >> "$GITHUB_ENV"
+      - name: install
+        run: npx --yes "$PNPM" install --frozen-lockfile
+      - name: unit and render tests
+        run: npx --yes "$PNPM" test
+      - name: production build (tsc type-checks first)
+        run: npx --yes "$PNPM" build
+
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: lint the export scripts
+        run: uv tool run ruff@0.17.6 check export
