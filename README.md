@@ -135,8 +135,7 @@ pnpm build          # tsc + vite build -> app/dist (includes the data)
 The unit tests and the build need only `export/fixture/`, not step 1; without step 1 the development
 server and the build have no data to show.
 
-`export.py --release-dir DIR` reads an already downloaded release (it does not create `export/.cache/`,
-where the checks below write their outputs: create it first); `--taxonomies-dir DIR` takes the
+`export.py --release-dir DIR` reads an already downloaded release; `--taxonomies-dir DIR` takes the
 taxonomy files from a clone of the data repository instead (same checksums required); `--fixture`
 regenerates `export/fixture/`; `--technique-groups FILE` reads another grouping file.
 
@@ -208,9 +207,10 @@ ignored.
 
 ## Licence
 
-The code is under the MIT licence (`LICENSE`). Two parts of the repository are data rather than code and
-follow the dataset's terms: `export/fixture/` (a small export of 20 documents of the release) and the
-technique grouping file `export/technique-groups-0.2.0-draft.yaml`. The annotations and taxonomies are
+The code is under the MIT licence (`LICENSE`). Three parts of the repository are data rather than code
+and follow the dataset's terms: `export/fixture/` (a small export of 20 documents of the release), the
+technique grouping file `export/technique-groups-0.2.0-draft.yaml` and the channel table
+`export/channel_orgs.yaml`. The annotations and taxonomies are
 released by the project under CC0 1.0; titles, bylines and quoted excerpts are third-party material and
 remain their owners' (see the dataset's `LICENSE`).
 

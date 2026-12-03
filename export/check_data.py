@@ -2654,6 +2654,7 @@ def main() -> int:
     if args.pages:
         pages = build_pages(rel, prow, om, totals, random.Random(args.seed + 1), page_docs)
         pages |= build_tech_pages(rel, tech, prow, trow, matrix, tech_cols, random.Random(args.seed + 2))
+        args.pages.parent.mkdir(parents=True, exist_ok=True)
         args.pages.write_text(json.dumps(pages, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 0 if not failed else 1
 
