@@ -1,0 +1,4 @@
+/* Styles for OrgPage.tsx. One CSS file per page (styles.css stays the shared shell). */
+
+.orgpage { max-width: 1000px; }
+.orgnote { max-width: 80ch; font-size: var(--fs-ui); line-height: 1.5; margin: 6px 0 4px; }

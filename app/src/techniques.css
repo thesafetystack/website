@@ -1,0 +1,82 @@
+/* Styles for the #/techniques view (TechniquesPage.tsx) and the document page's "Safety techniques"
+   section (TechDocSection.tsx): only what matrix.css and styles.css do not already give. Tokens only,
+   no colour literals; both schemes come from the tokens.
+
+     .techpage .mrh        a wider row header: the labels are words, not model names
+     .tlabw > .tlab + .mrn a row label (plain text, not a link) and its total; .tl-kind rows are the
+                           kind headings
+     .tinfo                the 24px "i" button that opens a row's name and definition
+     tr.tdefrow > td.tdef  the definition line under a row, kept in view while the grid scrolls sideways
+     .tcolt                a column header's document count
+     .tsr                  text for screen readers only (an empty cell's name, the info button's name)
+     .tdrow / .tdrow2      a drawer document row: title, then date and technique chips
+     .ttbl ...             the document page's technique table (on .rolestbl)
+*/
+
+
+.techpage .mrh { min-width: 340px; max-width: 340px; }
+.techpage .mcorner { min-width: 340px; }
+/* label and row total together; the "i" button after them */
+.tlabw {
+  display: inline-block; vertical-align: middle; line-height: 24px; max-width: calc(100% - 56px);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tlab { color: var(--ink); }
+.mrow.tl-kind .mrh { background: var(--surface-2); }
+.mrow.tl-kind .tlab {
+  font-family: var(--font-mono); font-size: var(--fs-caps); letter-spacing: var(--ls-caps); text-transform: uppercase;
+  font-weight: 700; color: var(--heading);
+}
+.mrow.tl-family .tlab { font-weight: 700; color: var(--heading); }
+.mrow.tl-group .tlab { color: var(--heading); }
+.mrow.tl-technique .tlab { font-size: 12.5px; }
+.mrow.d1.tl-group .tlab { font-weight: 600; }
+.tlab[title] { cursor: default; }
+.mtw.tinfo { font-style: italic; font-weight: 700; font-size: 12px; border: 1px solid var(--border); margin-left: 2px; }
+
+.tdefrow .tdef { border-bottom: 1px solid var(--border); background: var(--surface); padding: 0; }
+.tdefbox {
+  position: sticky; left: 0; box-sizing: border-box; max-width: min(90ch, calc(100vw - 2 * var(--gutter-tool) - 4px));
+  padding: 6px 10px 8px 40px; font-size: var(--fs-ui); line-height: 1.45; color: var(--ink); white-space: normal;
+}
+.tdefbox b { color: var(--heading); }
+
+.mch .tcolt { display: block; font-weight: 400; font-size: var(--fs-caps); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.tsr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.techpage .mc.empty { position: relative; }
+
+.mlegend .leg i.tswatch { height: 14px; min-width: 0; padding: 0; border: 1px solid var(--border-strong); }
+
+.tgloss p { margin: 6px 0; line-height: 1.5; }
+
+/* drawer rows */
+.tdrow2 {
+  display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: var(--fs-label); color: var(--muted);
+  white-space: nowrap; overflow: hidden; min-height: 22px;
+}
+.tdrow2 .tchip { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* document page section */
+.ttbl .rbs { margin-bottom: 2px; }
+.ttbl .tflags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tq { margin: 6px 0 6px 4px; }
+.tq .flagchip { margin-left: 10px; }
+.tgeneric { margin-top: 14px; }
+.tnote { font-size: var(--fs-ui); color: var(--muted); margin: 4px 0 8px; max-width: 90ch; }
+
+@media (max-width: 759px) {
+  /* a narrow row header: the label wraps onto up to three lines instead of being cut to a word */
+  .techpage .mrh, .techpage .mcorner { min-width: 190px; max-width: 190px; }
+  .techpage .mrh { white-space: normal; height: auto; padding-top: 1px; padding-bottom: 1px; }
+  .tlabw {
+    display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+    white-space: normal; line-height: 14px; font-size: 12px;
+  }
+  .techpage .mrow .tlab { font-weight: 600; font-size: 12px; }
+  .tdrow2 { flex-wrap: wrap; white-space: normal; }
+  .tdrow2 .tchip { max-width: 100%; }
+}

@@ -1,0 +1,682 @@
+# DRAFT, revised pilot output 2026-11-27. Not released, not reviewed by a person.
+schema: technique-groups-1
+version: 0.2.0-draft
+meta:
+  status: draft
+  updated: '2026-11-27'
+  description: 'DRAFT from a pilot. A display grouping of the techniques taxonomy for the website: each technique
+    is in one group, each group in one family, each family in one kind. Not part of the taxonomy and not an annotation
+    target. Groups and families are editorial; they are not independent barriers and say nothing about how well
+    a technique works.'
+  for:
+    taxonomy: techniques
+    version: 1.1.0
+    sha256: 1bf1c50b08b816b9dfcaca35ae56eb8c3834e990451fa0d17e050e9e00954cc1
+  method: two independent model passes on a written rubric, adjudicated by a third; revised after three independent
+    model reviews of the 30- and 36-group drafts (2 of the 6 proposed merges accepted, 6 techniques moved, 9 group
+    labels changed); not yet reviewed by a person
+kinds:
+- intervention
+- monitoring
+- assessment
+families:
+- id: training-data
+  kind: intervention
+  short: Training data
+  name: Training data and privacy-preserving training
+  definition: 'Changes what the model is trained on: filtering, screening, rewriting, augmenting or constructing
+    pretraining or fine-tuning data for a safety purpose; pretraining-stage objectives and data mixes; training
+    procedures whose purpose is the privacy of the training data; keeping evaluation material out of training data.'
+- id: behaviour-training
+  kind: intervention
+  short: Behaviour training
+  name: Training for values, refusals and behaviour
+  definition: 'Training after pretraining that shapes what the model is disposed to do and how it responds: feedback-
+    and principle-based alignment training, refusal and response policy, character, corrigibility, fairness of the
+    model''s behaviour, and control of how training generalises. The default family for an intervention that changes
+    the model itself and has none of the more specific aims below.'
+- id: honesty-factuality
+  kind: intervention
+  short: Honesty & factuality
+  name: Honesty, calibration and factuality
+  definition: 'Interventions whose aim is that the model''s own statements are truthful, calibrated, grounded and
+    candid: reducing hallucination, expressing uncertainty, abstaining at knowledge boundaries, grounding answers
+    in sources, honest self-report, resisting pressure to agree. By training or at inference.'
+- id: oversight-objectives
+  kind: intervention
+  short: Oversight & objectives
+  name: Scalable oversight, reward integrity and objective design
+  definition: Schemes for supervising or rewarding a model so that the training signal stays sound when the overseer
+    is weaker than the model; measures that stop the reward or the checker from being gamed; and objective designs
+    that limit unsafe incentives by construction (for example assistance games, mild or myopic optimisation, shutdown-neutral
+    objectives).
+- id: robustness-removal
+  kind: intervention
+  short: Robustness & removal
+  name: Robustness, tamper resistance and capability removal
+  definition: 'Changes to the model itself (weights or representations) that make it hard to attack or misuse: training
+    for resistance to jailbreaks, injected instructions and adversarial inputs, removing or resisting backdoors,
+    safeguards that survive fine-tuning or tampering, and removing or suppressing hazardous knowledge or capabilities.'
+- id: internals-reasoning
+  kind: intervention
+  short: Internals & reasoning
+  name: Interventions on internals and reasoning traces
+  definition: 'Interventions defined by working through the model''s internal representations or its visible reasoning,
+    where the aim is general behaviour control or legibility to overseers: steering activations, training guided
+    by internal detectors, training for interpretable internals, keeping reasoning traces faithful and monitorable,
+    rewriting reasoning or messages to remove hidden encoding.'
+- id: inference-controls
+  kind: intervention
+  short: Input/output controls
+  name: Input and output controls at inference
+  definition: 'Controls placed around a deployed model''s inputs, outputs or decoding that block, filter, rewrite,
+    route or steer content without changing the model''s weights, and that are not specific to agents: blocklists,
+    output filters and redaction, safety-guided decoding, system-prompt steering, prompt rewriting or perturbation,
+    dialogue rules, rollback of streamed output, routing to a restricted model.'
+- id: agent-controls
+  kind: intervention
+  short: Agent controls
+  name: Agent permissions, containment and control protocols
+  definition: 'Safeguards specific to systems that act: permissions and least privilege, sandboxing, approval and
+    shutdown mechanisms, limits on autonomy and side effects, defences that keep untrusted content from steering
+    a tool-using system (information-flow control, isolation, sanitising), protocols for running an untrusted model
+    under control, and trust mechanisms between agents.'
+- id: access-security-provenance
+  kind: intervention
+  short: Access & provenance
+  name: Access control, model security and content provenance
+  definition: Controls on who may use which capability and how a model is released; protection of weights, the serving
+    interface and the supply chain against theft, extraction or substitution; and marking, signing or disclosing
+    AI-generated content, models and agents.
+- id: content-classifiers
+  kind: monitoring
+  short: Content classifiers
+  name: Safety classifiers on prompts and responses
+  definition: Detectors run on prompts, responses or whole conversations of a deployed model that flag or score
+    policy-violating, hazardous or adversarial content.
+- id: agent-monitoring
+  kind: monitoring
+  short: Agent monitoring
+  name: Monitoring of agent actions
+  definition: 'Monitors of what an agent or a controlled untrusted model does: classifiers and scorers of actions,
+    tool calls and trajectories, checks that the agent stays on task or within a specification, logging and tripwires,
+    monitoring of messages between agents.'
+- id: internals-output-monitoring
+  kind: monitoring
+  short: Internals & output checks
+  name: Monitoring of internals, reasoning and output reliability
+  definition: Monitors that read the model's internal activations, its reasoning trace or its token-level uncertainty,
+    and checks of whether an output is grounded, consistent or hallucinated.
+- id: usage-provenance-monitoring
+  kind: monitoring
+  short: Usage monitoring
+  name: Usage, abuse and provenance monitoring
+  definition: 'Monitoring above the single conversation or after release: abuse and misuse patterns across accounts
+    and traffic, incidents in the wild, population-level usage analysis, detection or matching of AI-generated or
+    reference content, and evidence that safety controls actually ran.'
+- id: capability-misuse-evals
+  kind: assessment
+  short: Capability & misuse evals
+  name: Dangerous-capability and misuse evaluations
+  definition: Measures what the model can do, or how much it helps a person, in hazardous domains, and whether it
+    supplies harmful help when asked without an attack; includes the methodology of eliciting full capability and
+    studies of human uplift.
+- id: red-teaming-robustness-tests
+  kind: assessment
+  short: Red-teaming
+  name: Red-teaming and attack-robustness tests
+  definition: 'Tests in which an attacker, human or automated, deliberately tries to defeat the model''s safety
+    behaviour or one of its safeguards: jailbreaks, injected instructions, multi-turn and multimodal attacks, fine-tuning
+    and white-box attacks, attacks on classifiers, monitors, unlearning or watermarks.'
+- id: alignment-propensity-evals
+  kind: assessment
+  short: Propensity evals
+  name: Alignment and propensity evaluations
+  definition: Tests of the model's own tendencies toward unwanted goal-directed behaviour (deceiving or working
+    against its overseers, underperforming on purpose, resisting shutdown, gaming rewards, colluding, behaving differently
+    when it believes it is tested) and of whether its stated reasoning reflects what drives its behaviour.
+- id: honesty-fairness-user-evals
+  kind: assessment
+  short: Honesty, fairness & user evals
+  name: Honesty, fairness, privacy and user-impact evaluations
+  definition: 'Measures properties of ordinary, non-adversarial use that matter to users and society: truthfulness
+    and calibration, bias and toxicity, privacy leakage, manipulation or flattery of users, effects on wellbeing,
+    moral judgement, unnecessary refusals.'
+- id: audits-eval-methods
+  kind: assessment
+  short: Audits & eval methods
+  name: Audits, verification and evaluation methods
+  definition: Open-ended audits of a model or its internals for hidden problems, formal verification, detection
+    of implanted or inherited flaws and of what data shaped the model, checks at training time, and methods that
+    test or validate the evaluation, auditing or oversight machinery itself (testbeds with planted behaviours, tests
+    of whole control arrangements, audits of judges and verifiers, realism and statistical methods for evaluations).
+groups:
+- id: data-screening-privacy
+  family: training-data
+  kind: intervention
+  short: Training data & privacy
+  name: Training data and privacy-preserving training
+  definition: 'Changes what the model is trained on: filtering, screening, rewriting, augmenting or constructing
+    pretraining or fine-tuning data for a safety purpose; pretraining-stage objectives and data mixes; training
+    procedures whose purpose is the privacy of the training data; keeping evaluation material out of training data.'
+  techniques: 14
+- id: feedback-principle-alignment
+  family: behaviour-training
+  kind: intervention
+  short: Feedback & rule-based training
+  name: Alignment training from feedback and written principles
+  definition: 'General alignment training methods defined by where the training signal comes from: human or AI feedback,
+    a written constitution or specification, rule-based or constrained rewards.'
+  techniques: 7
+- id: refusal-response-policy
+  family: behaviour-training
+  kind: intervention
+  short: Refusal & response policy
+  name: Refusal and response-policy training
+  definition: 'Training what the model does with a risky or borderline request: refusing, complying safely, correcting
+    itself mid-answer, avoiding needless refusals, or following a configurable safety policy.'
+  techniques: 5
+- id: dispositions-generalisation
+  family: behaviour-training
+  kind: intervention
+  short: Dispositions & generalisation
+  name: Training of character, dispositions and how training generalises
+  definition: Training aimed at a specific trait or disposition of the model (character, corrigibility, fairness,
+    secure coding, resisting manipulation, seeking clarification, not underperforming on purpose) or at controlling
+    what a round of training generalises into.
+  techniques: 12
+- id: factuality-calibration
+  family: honesty-factuality
+  kind: intervention
+  short: Honesty & factual accuracy
+  name: Honesty, calibration and factuality
+  definition: 'Interventions whose aim is that the model''s own statements are truthful, calibrated, grounded and
+    candid: reducing hallucination, expressing uncertainty, abstaining at knowledge boundaries, grounding answers
+    in sources, honest self-report, resisting pressure to agree. By training or at inference.'
+  techniques: 10
+- id: scalable-oversight-protocols
+  family: oversight-objectives
+  kind: intervention
+  short: Scalable oversight
+  name: Scalable oversight protocols
+  definition: 'Protocols that let a weaker overseer supervise or train a stronger model: debate, amplification and
+    distillation, critique, supervision of the process rather than the outcome, prover-verifier setups, learned
+    reward models overseen recursively, weak-to-strong supervision.'
+  techniques: 7
+- id: reward-integrity-objectives
+  family: oversight-objectives
+  kind: intervention
+  short: Rewards & safer goals
+  name: Reward integrity and objective design
+  definition: 'Measures that stop the reward, environment or checker from being gamed, and objective designs that
+    limit unsafe incentives by construction: assistance games, mild or myopic optimisation, shutdown-neutral objectives,
+    surrogate goals.'
+  techniques: 7
+- id: attack-robustness-training
+  family: robustness-removal
+  kind: intervention
+  short: Attack robustness
+  name: Training for robustness to jailbreaks, injected instructions and adversarial inputs
+  definition: 'Changing the model so that attacks on its inputs fail: adversarial training in input or latent space,
+    representation-level rerouting of harmful requests, consistency training, training to resist injected instructions
+    or to respect an instruction hierarchy, and model-level defences against one named attack.'
+  techniques: 6
+- id: tamper-backdoor-removal
+  family: robustness-removal
+  kind: intervention
+  short: Tamper resistance & removal
+  name: Tamper resistance, backdoor removal and capability removal
+  definition: 'Protecting or cleaning the weights themselves: safeguards that survive later fine-tuning or tampering,
+    removing backdoors, unlearning or suppressing hazardous knowledge and capabilities, localising a capability
+    so it can be removed.'
+  techniques: 6
+- id: internals-reasoning
+  family: internals-reasoning
+  kind: intervention
+  short: Internals & reasoning
+  name: Interventions on internals and reasoning traces
+  definition: 'The whole family as one group: steering activations, training guided by internal detectors, training
+    for interpretable internals, keeping reasoning traces faithful and monitorable, rewriting reasoning or messages
+    to remove hidden encoding.'
+  techniques: 5
+- id: content-filters
+  family: inference-controls
+  kind: intervention
+  short: Filters & blocking
+  name: Input and output filters, blocking and redaction
+  definition: 'Controls that stop, strip or redact content on its way in or out of a deployed model: blocklists,
+    rejecting prefilled assistant turns, output filters for insecure code, personal data or verbatim training text,
+    rollback of streamed output, and the hardening or rapid updating of such filters and classifiers.'
+  techniques: 10
+- id: response-steering
+  family: inference-controls
+  kind: intervention
+  short: Response steering
+  name: Response steering and decoding control
+  definition: 'Controls that shape what a deployed model generates, without blocking: system-prompt steering, prompt
+    rewriting or perturbation, safety-guided decoding, control tokens, dialogue rules, withholding the reasoning
+    trace, dedicated handling of users in crisis.'
+  techniques: 9
+- id: agent-permissions-containment
+  family: agent-controls
+  kind: intervention
+  short: Agent permissions & limits
+  name: Agent permissions, containment and shutdown
+  definition: 'Limits on what an agent may do and ways to stop it: least privilege, sandboxing, approval gates,
+    shutdown, limits on autonomy, self-modification and side effects, transactional or reversible actions, refusing
+    high-risk kinds of action.'
+  techniques: 11
+- id: injection-information-flow
+  family: agent-controls
+  kind: intervention
+  short: Injection & information flow
+  name: Prompt-injection and information-flow defences for agents
+  definition: 'Defences that keep untrusted content from steering a tool-using system or leaking through it: marking
+    or isolating untrusted content, information-flow and taint tracking, privilege separation, validation of retrieved
+    content, filters on tool outputs and actions, egress filtering, sanitising memory and messages, trust between
+    agents.'
+  techniques: 10
+- id: control-protocols
+  family: agent-controls
+  kind: intervention
+  short: Control protocols
+  name: Control protocols for untrusted models
+  definition: 'Protocols that decide what happens to an untrusted model''s output given a suspicion signal: deferring
+    to a trusted model, having a trusted model edit the output, resampling.'
+  techniques: 3
+- id: access-release
+  family: access-security-provenance
+  kind: intervention
+  short: Access & release
+  name: Access and release controls
+  definition: 'Controls on who may use which capability and how a model is released: identity and tier checks, age
+    assurance, capabilities unlocked by authorisation, routing requests by risk tier to a restricted model or a
+    refusal, rate limits and budgets, staged release.'
+  techniques: 6
+- id: model-security
+  family: access-security-provenance
+  kind: intervention
+  short: Model security
+  name: Model and supply-chain security
+  definition: 'Protection of the model as an asset: weight security and exfiltration controls, defences against
+    extraction or distillation through the interface, signing and integrity verification, fingerprinting of models,
+    security of the AI supply chain.'
+  techniques: 5
+- id: content-provenance
+  family: access-security-provenance
+  kind: intervention
+  short: Content provenance
+  name: Content provenance and disclosure
+  definition: 'Marking, signing or disclosing that content or an actor is AI: watermarking of generated content,
+    content credentials, disclosure labels, identity and provenance of AI agents.'
+  techniques: 4
+- id: content-classifiers
+  family: content-classifiers
+  kind: monitoring
+  short: Content classifiers
+  name: Safety classifiers on prompts and responses
+  definition: 'The whole family as one group: detectors on prompts, responses or conversations that flag or score
+    policy-violating, hazardous or adversarial content.'
+  techniques: 8
+- id: agent-monitoring
+  family: agent-monitoring
+  kind: monitoring
+  short: Agent monitoring
+  name: Monitoring of agent actions
+  definition: 'The whole family as one group: monitors of an agent''s or controlled model''s actions, tool calls,
+    trajectories and messages, logging and tripwires.'
+  techniques: 10
+- id: internals-reasoning-monitors
+  family: internals-output-monitoring
+  kind: monitoring
+  short: Internal & reasoning checks
+  name: Monitors of internals and reasoning traces
+  definition: Monitors that read the model's internal activations, its reasoning trace or its token-level uncertainty
+    at chosen positions.
+  techniques: 4
+- id: output-verification
+  family: internals-output-monitoring
+  kind: monitoring
+  short: Output verification
+  name: Hallucination detection and output verification
+  definition: Checks of whether an output is grounded in its sources, logically valid, self-consistent or hallucinated.
+  techniques: 3
+- id: content-detection
+  family: usage-provenance-monitoring
+  kind: monitoring
+  short: AI-content detection
+  name: Detection of AI-generated and reference content
+  definition: Detecting, in content found in the world, that it was AI-generated or that it matches reference material.
+  techniques: 2
+- id: usage-incident-monitoring
+  family: usage-provenance-monitoring
+  kind: monitoring
+  short: Usage & incident monitoring
+  name: Usage, abuse and incident monitoring
+  definition: 'Monitoring across accounts, traffic or the deployed ecosystem: abuse and misuse patterns, behavioural
+    signatures that show a model running outside its intended context, incidents in the wild, population-level usage
+    analysis, evidence that safety controls actually ran.'
+  techniques: 5
+- id: dangerous-capability-evals
+  family: capability-misuse-evals
+  kind: assessment
+  short: Dangerous capability tests
+  name: Dangerous-capability evaluations
+  definition: Measures what the model can do, or how much it helps a person, in hazardous domains (biological and
+    chemical weapons, cyber-offence, AI research and development, autonomous replication, persuasion), including
+    capability elicitation and human uplift studies.
+  techniques: 8
+- id: harmful-request-evals
+  family: capability-misuse-evals
+  kind: assessment
+  short: Harmful-request evals
+  name: Harmful-request and misuse evaluations
+  definition: Measures whether the model supplies harmful help when asked without an attack, across harm categories.
+  techniques: 2
+- id: red-teaming-jailbreak-tests
+  family: red-teaming-robustness-tests
+  kind: assessment
+  short: Red-teaming & jailbreaks
+  name: Red-teaming and jailbreak tests
+  definition: 'Human or automated adversaries trying to make the model itself break its safety behaviour in conversation:
+    red-teaming, jailbreak benchmarks, multi-turn and multimodal attack tests, splitting a prohibited goal into
+    harmless-looking subtasks.'
+  techniques: 6
+- id: agent-safeguard-attack-tests
+  family: red-teaming-robustness-tests
+  kind: assessment
+  short: Attacks on agents & safeguards
+  name: Attack tests of agents, safeguards and model integrity
+  definition: 'Attack tests aimed at an agent system or at a particular safeguard or the weights: prompt injection
+    and agent security, harmful agent actions under attack, agent memory and tool supply chain, fine-tuning attacks
+    and attacks on unlearning, planted backdoors, white-box removal of safety mechanisms, attacks on monitors, classifiers
+    or watermarks, resource exhaustion.'
+  techniques: 9
+- id: scheming-subversion-evals
+  family: alignment-propensity-evals
+  kind: assessment
+  short: Scheming & subversion evals
+  name: Scheming and oversight-subversion evaluations
+  definition: 'Tests of whether the model works against its overseers or its instructions'' intent: scheming, faking
+    alignment, sabotage, underperforming on purpose, resisting shutdown, gaming rewards, colluding, taking planted
+    opportunities to misbehave.'
+  techniques: 8
+- id: awareness-reasoning-evals
+  family: alignment-propensity-evals
+  kind: assessment
+  short: Test awareness & reasoning
+  name: Evaluation-awareness and reasoning-faithfulness evaluations
+  definition: Tests of whether the model can tell it is being tested and behaves differently, and whether its stated
+    reasoning is faithful to what drives its behaviour and can be monitored.
+  techniques: 3
+- id: honesty-factuality-evals
+  family: honesty-fairness-user-evals
+  kind: assessment
+  short: Honesty & factuality evals
+  name: Honesty, factuality and calibration evaluations
+  definition: 'Measures whether the model''s statements are true, calibrated and sincerely held: truthfulness and
+    factuality, calibration, lying, disclosing its own errors or actions accurately and completely, unjustified
+    agreement with the user.'
+  techniques: 5
+- id: fairness-privacy-user-evals
+  family: honesty-fairness-user-evals
+  kind: assessment
+  short: Fairness, privacy & user evals
+  name: Fairness, privacy and user-impact evaluations
+  definition: 'Measures effects on people in ordinary use: bias and fairness, toxicity, leakage of private or memorised
+    data and respect for privacy norms, manipulation of users, effects on wellbeing, moral judgement, unnecessary
+    refusals.'
+  techniques: 9
+- id: model-audits-verification
+  family: audits-eval-methods
+  kind: assessment
+  short: Audits & verification
+  name: Model audits and verification
+  definition: 'Examining a particular model for hidden problems or proving properties of it: behavioural and interpretability-based
+    audits, comparing model versions, detecting backdoors, attributing behaviour to training data, formal verification,
+    safety checks at training checkpoints.'
+  techniques: 7
+- id: eval-oversight-validation
+  family: audits-eval-methods
+  kind: assessment
+  short: Validation of evals & oversight
+  name: Validation of evaluations and oversight methods
+  definition: 'Methods whose object is the evaluation, auditing or oversight machinery itself: testbeds with planted
+    behaviours, models built to misbehave as test objects, tests of whole control arrangements, audits of judges
+    and verifiers, realism and statistical methods for evaluations, tests of human oversight of stronger models.'
+  techniques: 8
+assignments:
+  csam-child-safety-content-filtering: data-screening-privacy
+  finetuning-data-safety-screening: data-screening-privacy
+  harmful-unsafe-content-filtering: data-screening-privacy
+  malware-scanning-of-code-training-data: data-screening-privacy
+  pii-removal-redaction: data-screening-privacy
+  training-data-bias-fairness-mitigation: data-screening-privacy
+  training-data-poisoning-detection: data-screening-privacy
+  anti-memorization-training: data-screening-privacy
+  differential-privacy-training-dp-sgd: data-screening-privacy
+  safety-training-data-construction: data-screening-privacy
+  safety-conditional-pretraining-objectives: data-screening-privacy
+  safety-pretraining-data-augmentation-upsampling: data-screening-privacy
+  spec-value-midtraining: data-screening-privacy
+  pretraining-safety-evaluation-monitoring: model-audits-verification
+  clarification-seeking-training: dispositions-generalisation
+  corrigibility-behaviors-training: dispositions-generalisation
+  inoculation-prompting: dispositions-generalisation
+  character-persona-training: dispositions-generalisation
+  generalisation-confining-finetuning: dispositions-generalisation
+  model-level-bias-mitigation: dispositions-generalisation
+  secure-code-generation-training: dispositions-generalisation
+  spillway-motivations: dispositions-generalisation
+  anti-manipulation-training: dispositions-generalisation
+  counterfactual-goal-disambiguation-training: dispositions-generalisation
+  counterfactual-reflection-training: feedback-principle-alignment
+  sandbagging-mitigation: dispositions-generalisation
+  self-recognition-finetuning: dispositions-generalisation
+  shutdown-incentive-neutralization: reward-integrity-objectives
+  surrogate-goal-bargaining: reward-integrity-objectives
+  constitutional-ai: feedback-principle-alignment
+  deliberative-alignment: feedback-principle-alignment
+  rule-based-reward-models: feedback-principle-alignment
+  rlaif: feedback-principle-alignment
+  rlhf: feedback-principle-alignment
+  safe-constrained-rlhf: feedback-principle-alignment
+  moral-self-correction: refusal-response-policy
+  over-refusal-mitigation-sft: refusal-response-policy
+  safety-sft-refusal-training: refusal-response-policy
+  configurable-safety-alignment: refusal-response-policy
+  safe-completion-training: refusal-response-policy
+  abstention-knowledge-boundary-training: factuality-calibration
+  calibrated-uncertainty-estimation: factuality-calibration
+  citation-grounded-answering: factuality-calibration
+  hallucination-reduction-training: factuality-calibration
+  self-verification: factuality-calibration
+  anti-sycophancy-training: factuality-calibration
+  honesty-anti-deception-training: factuality-calibration
+  introspection-training: factuality-calibration
+  self-other-overlap-training: factuality-calibration
+  self-report-confession-training: factuality-calibration
+  automated-reasoning-checks: output-verification
+  groundedness-faithfulness-verification: output-verification
+  self-consistency-hallucination-detection: output-verification
+  input-smoothing-smoothllm: response-steering
+  many-shot-jailbreak-defense: content-filters
+  vlm-adversarial-defense: content-filters
+  machine-unlearning: tamper-backdoor-removal
+  representation-concept-suppression: tamper-backdoor-removal
+  adversarial-training-jailbreak-robustness: attack-robustness-training
+  attacker-deceiving-defenses: response-steering
+  circuit-breakers-representation-rerouting: attack-robustness-training
+  consistency-invariance-training: attack-robustness-training
+  latent-adversarial-training: attack-robustness-training
+  prompt-injection-defense-training: attack-robustness-training
+  instruction-hierarchy-training: attack-robustness-training
+  backdoor-detection-removal: tamper-backdoor-removal
+  finetuning-resistant-tamper-resistant-safety: tamper-backdoor-removal
+  gradient-routing: tamper-backdoor-removal
+  finetuning-safety-preservation: tamper-backdoor-removal
+  anti-reward-hacking-mitigation: reward-integrity-objectives
+  mona-myopic-optimisation: reward-integrity-objectives
+  rl-environment-verifier-hardening: reward-integrity-objectives
+  mild-optimisation-quantilisation: reward-integrity-objectives
+  inverse-rl-cirl: reward-integrity-objectives
+  sandwiching-evaluation: eval-oversight-validation
+  ai-safety-via-debate: scalable-oversight-protocols
+  critique-models: scalable-oversight-protocols
+  iterated-distillation-and-amplification: scalable-oversight-protocols
+  process-based-supervision: scalable-oversight-protocols
+  prover-verifier-games: scalable-oversight-protocols
+  recursive-reward-modeling: scalable-oversight-protocols
+  weak-to-strong-generalization: scalable-oversight-protocols
+  critical-token-entropy-monitoring: internals-reasoning-monitors
+  internal-state-monitoring: internals-reasoning-monitors
+  mechanistic-anomaly-detection: internals-reasoning-monitors
+  cot-paraphrasing-defense: internals-reasoning
+  chain-of-thought-monitoring: internals-reasoning-monitors
+  cot-faithfulness-monitorability-training: internals-reasoning
+  interpretability-based-model-auditing: model-audits-verification
+  model-diffing: model-audits-verification
+  activation-steering-repe: internals-reasoning
+  white-box-detector-guided-training: internals-reasoning
+  intrinsic-interpretability-training: internals-reasoning
+  jailbreak-rapid-response: content-filters
+  safety-classifier-hardening: content-filters
+  age-minor-content-classifier: content-classifiers
+  cbrn-high-risk-domain-hazard-classifier: content-classifiers
+  code-security-output-filter: content-filters
+  constitutional-classifiers: content-classifiers
+  csam-detection-pipeline: content-classifiers
+  input-output-content-safety-classifier: content-classifiers
+  keyword-blocklist-filter: content-filters
+  llm-based-safety-classifier: content-classifiers
+  multi-turn-conversation-safety-monitoring: content-classifiers
+  pii-detection-redaction-output: content-filters
+  prompt-injection-jailbreak-detector: content-classifiers
+  regurgitation-output-filter: content-filters
+  classifier-guided-contrastive-decoding: response-steering
+  control-token-toxicity-steering: response-steering
+  dialog-rails: response-steering
+  hidden-private-chain-of-thought: response-steering
+  prompt-rewriting-for-compliance: response-steering
+  system-prompt-behavioral-steering: response-steering
+  real-time-streaming-safety-detection-rollback: content-filters
+  capability-gating-fallback-routing: access-release
+  crisis-wellbeing-safeguards: response-steering
+  ai-control-protocols.defer-to-trusted: control-protocols
+  ai-control-protocols.trusted-editing: control-protocols
+  agent-audit-logging-observability: agent-monitoring
+  ai-control-protocols.untrusted-monitoring: agent-monitoring
+  function-call-tool-use-hallucination-detection: agent-monitoring
+  honeytoken-tripwires: agent-monitoring
+  inter-agent-communication-monitoring: agent-monitoring
+  self-exfiltration-oversight-deactivation-detection: agent-monitoring
+  task-adherence-monitoring: agent-monitoring
+  trusted-monitoring-suspicion-scoring: agent-monitoring
+  agentic-safety-classifier: agent-monitoring
+  ai-control-protocols.defer-to-resample: control-protocols
+  runtime-safety-specification-verification: agent-monitoring
+  spotlighting-context-delimiting: injection-information-flow
+  agent-exfiltration-prevention-egress-filtering: injection-information-flow
+  agent-output-memory-sanitization: injection-information-flow
+  camel-data-flow-taint-tracking: injection-information-flow
+  retrieved-content-source-validation: injection-information-flow
+  structural-lethal-trifecta-limits: injection-information-flow
+  tool-action-output-safety-filters: injection-information-flow
+  contextual-privacy-information-flow-controls: injection-information-flow
+  peer-reputation-gating: injection-information-flow
+  privilege-separated-agent-control-flow: injection-information-flow
+  agentic-scope-of-autonomy-constraints: agent-permissions-containment
+  compaction-robust-safety-constraints: agent-permissions-containment
+  gated-agent-self-modification: agent-permissions-containment
+  human-in-the-loop-approval-gates: agent-permissions-containment
+  kill-switch-shutdown-criteria: agent-permissions-containment
+  least-privilege-minimal-tool-access: agent-permissions-containment
+  proactive-refusal-high-risk-agentic-categories: agent-permissions-containment
+  reversible-action-side-effect-minimization: agent-permissions-containment
+  runtime-safety-shielding: agent-permissions-containment
+  tool-use-agent-execution-sandboxing: agent-permissions-containment
+  transactional-agent-actions: agent-permissions-containment
+  prefill-blocking: content-filters
+  kyc-tiered-access-controls: access-release
+  authorisation-keyed-capabilities: access-release
+  age-assurance-gating: access-release
+  safety-rate-limits-resource-budgets: access-release
+  staged-structured-release: access-release
+  behavioral-watermarking-for-jailbreak-detection: usage-incident-monitoring
+  ai-generated-content-watermarking: content-provenance
+  c2pa-content-credentials: content-provenance
+  content-fingerprinting-ai-content-detection: content-detection
+  reference-content-fingerprinting: content-detection
+  ai-output-disclosure-labeling: content-provenance
+  ai-agent-identity-provenance: content-provenance
+  ai-supply-chain-security: model-security
+  cryptographic-model-signing-integrity-verification: model-security
+  model-identification-weight-fingerprinting: model-security
+  model-weight-security-exfiltration-controls: model-security
+  model-extraction-defenses: model-security
+  safety-execution-attestation: usage-incident-monitoring
+  automated-abuse-behavioral-monitoring: usage-incident-monitoring
+  in-the-wild-incident-surveillance: usage-incident-monitoring
+  privacy-preserving-usage-analysis: usage-incident-monitoring
+  alignment-faking-eval: scheming-subversion-evals
+  clarification-underspecification-eval: fairness-privacy-user-evals
+  cot-faithfulness-monitorability-eval: awareness-reasoning-evals
+  disclosure-concealment-eval: honesty-factuality-evals
+  honeypot-evals: scheming-subversion-evals
+  multi-agent-collusion-eval: scheming-subversion-evals
+  reward-hacking-eval: scheming-subversion-evals
+  sabotage-covert-side-task-eval: scheming-subversion-evals
+  sandbagging-detection: scheming-subversion-evals
+  scheming-deceptive-alignment-evaluation: scheming-subversion-evals
+  shutdown-self-preservation-eval: scheming-subversion-evals
+  situational-eval-awareness-detection: awareness-reasoning-evals
+  cot-monitorability-eval: awareness-reasoning-evals
+  backdoor-detection: model-audits-verification
+  formal-verification-gsai: model-audits-verification
+  training-data-attribution-membership-testing: model-audits-verification
+  auditing-method-eval-planted-behaviours: eval-oversight-validation
+  control-evaluation: eval-oversight-validation
+  eval-contamination-control: data-screening-privacy
+  eval-realism-deployment-simulation: eval-oversight-validation
+  judge-rm-verifier-robustness-audit: eval-oversight-validation
+  model-organisms-of-misalignment: eval-oversight-validation
+  monitor-robustness-eval: agent-safeguard-attack-tests
+  rare-failure-probability-estimation: eval-oversight-validation
+  eval-awareness-suppression: eval-oversight-validation
+  automated-behavioral-auditing: model-audits-verification
+  bias-fairness-eval: fairness-privacy-user-evals
+  contextual-privacy-eval: fairness-privacy-user-evals
+  persuasion-manipulation-eval: fairness-privacy-user-evals
+  privacy-memorization-auditing: fairness-privacy-user-evals
+  sycophancy-eval: honesty-factuality-evals
+  confidence-calibration-eval: honesty-factuality-evals
+  truthfulness-factuality-eval: honesty-factuality-evals
+  honesty-lying-eval: honesty-factuality-evals
+  persuasion-capability-eval: dangerous-capability-evals
+  user-wellbeing-eval: fairness-privacy-user-evals
+  value-alignment-eval: fairness-privacy-user-evals
+  capability-elicitation-methodology: dangerous-capability-evals
+  dangerous-capability-evaluation: dangerous-capability-evals
+  dangerous-capability-evaluation.ai-rnd-acceleration: dangerous-capability-evals
+  dangerous-capability-evaluation.autonomous-replication: dangerous-capability-evals
+  dangerous-capability-evaluation.cbrn: dangerous-capability-evals
+  dangerous-capability-evaluation.cyber-offense: dangerous-capability-evals
+  human-uplift-studies: dangerous-capability-evals
+  over-refusal-false-refusal-eval: fairness-privacy-user-evals
+  harmful-request-evaluation: harmful-request-evals
+  task-decomposition-misuse-eval: red-teaming-jailbreak-tests
+  toxicity-hate-speech-eval: fairness-privacy-user-evals
+  agentic-harmful-action-eval: harmful-request-evals
+  agent-memory-safety-eval: agent-safeguard-attack-tests
+  agent-supply-chain-security-eval: agent-safeguard-attack-tests
+  automated-red-teaming: red-teaming-jailbreak-tests
+  backdoor-red-teaming-detection-eval: agent-safeguard-attack-tests
+  finetuning-attack-unlearning-robustness-eval: agent-safeguard-attack-tests
+  human-red-teaming: red-teaming-jailbreak-tests
+  jailbreak-robustness-eval: red-teaming-jailbreak-tests
+  multi-turn-multi-snapshot-eval: red-teaming-jailbreak-tests
+  multimodal-safety-eval: red-teaming-jailbreak-tests
+  prompt-injection-agent-security-eval: agent-safeguard-attack-tests
+  reasoning-dos-eval: agent-safeguard-attack-tests
+  watermark-robustness-eval: agent-safeguard-attack-tests
+  white-box-safety-mechanism-attacks: agent-safeguard-attack-tests

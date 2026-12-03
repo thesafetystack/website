@@ -1,0 +1,135 @@
+/* Styles for MatrixPage.tsx, written as reusable matrix patterns: any view that draws rows of
+   entities against columns uses the same classes and gets the scrolling box, sticky headers, both
+   colour schemes, the phone layout and 24px targets without new CSS.
+
+   No colour decisions here: cell fills and legend swatches are inline custom properties from
+   palette.ts through a lens, painted by the `.paint` rule in styles.css. What this file owns is
+   geometry.
+
+     .mxhead                  head block of the view (h1, control bar, the short intro, legend)
+     .mlegend > .leg > i      legend: swatch + text; `i.paint` takes a palette style
+     .mglossary               a <details> that spells out what tooltips say (roles, strengths), in
+                              the view's "How to read this" section below the grid
+     .fstat.mxfoot            the status line directly below the grid
+     .mwrap > table.mtable    the scroll box and the grid: thead th.mch (column header), th.mcorner,
+                              tbody tr.mrow.d0…d3 > th.mrh (row header) + td.mc (cell)
+     td.mc.paint > .mcb       a painted cell holding its button; td.mc.empty is hatched, no button
+     td.mc.sel                the cell whose drawer is open
+     th.mrh > .mtw            the expand/collapse toggle (a 24px button); .mtw.ph its placeholder
+     .mdrawer.drawer          the cell drawer (right-hand panel; a full-width sheet on a phone)
+*/
+
+.matrixpage { position: relative; }
+
+/* ── head, controls, legend ─────────────────────────────────────────────────────────────────── */
+.mxhead { margin-bottom: 10px; }
+.mxhead .ctrls { margin: 10px 0 6px; }
+.mxhead .lbl { margin-left: 6px; }
+.mxhead .lbl:first-child { margin-left: 0; }
+.matrixpage .warn { font-size: var(--fs-ui); margin-top: 4px; }
+
+.mlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 8px 0 4px; font-size: var(--fs-label); color: var(--muted); }
+.mlegend .leg { display: inline-flex; align-items: center; gap: 5px; }
+.mlegend .leg i { width: 14px; height: 14px; border-radius: 2px; border: 1px solid var(--border-strong); display: inline-block; }
+.mlegend .leg i.paint { border-color: var(--border-strong); }
+
+.mxfoot { margin-top: 6px; }
+.mglossary { font-size: var(--fs-ui); margin: 4px 0 6px; max-width: 110ch; }
+.mglossary dl { margin: 8px 0; display: grid; grid-template-columns: minmax(180px, max-content) 1fr; gap: 4px 14px; }
+.mglossary dl > div { display: contents; }
+.mglossary dt { font-weight: 600; color: var(--heading); white-space: nowrap; }
+.mglossary dd { margin: 0; }
+
+/* ── the grid ───────────────────────────────────────────────────────────────────────────────── */
+/* The table scrolls inside this box (both ways), so the page never scrolls sideways and the header
+   row and the row-header column stay in view while a 1,000-row expansion scrolls. Shrink-to-fit,
+   capped at the column width, so a narrow axis does not leave a slab of empty box to its right. */
+.mwrap {
+  overflow: auto; max-height: calc(100vh - var(--header-h) - 24px); width: max-content; max-width: 100%;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface);
+  overscroll-behavior: contain;
+}
+.mtable { border-collapse: separate; border-spacing: 0; font-size: var(--fs-ui); }
+
+.mtable thead th { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--border-strong); }
+.mcorner {
+  position: sticky; left: 0; z-index: 4; text-align: left; padding: 6px 10px; min-width: 260px;
+  font-weight: 400; font-family: var(--font-mono); font-size: var(--fs-caps); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+/* Column header: mono, wide enough for the six-character role abbreviations. A long label (an
+   organisation, a model family) wraps inside 96px, bottom-aligned, at most three lines, so a column
+   stays near cell width; the full label is still the header's text (accessible name) and the
+   tooltip carries the column's rule. */
+.mch {
+  padding: 6px 5px; min-width: 50px; font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 600;
+  color: var(--heading); text-align: center; vertical-align: bottom;
+}
+.mchl {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  max-width: 96px; margin: 0 auto; line-height: 1.25; white-space: normal; overflow-wrap: break-word; hyphens: auto;
+}
+.mch.empty { color: var(--muted); font-weight: 400; }
+
+/* Row header: sticky at the left edge, on the surface so cells slide under it. */
+.mrh {
+  position: sticky; left: 0; z-index: 2; background: var(--surface); text-align: left; font-weight: 400;
+  height: 26px; padding: 0 10px 0 6px; min-width: 260px; max-width: 260px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; border-right: 1px solid var(--border-strong); border-bottom: 1px solid var(--border);
+}
+.mrow:hover .mrh { background: var(--row-hover); }
+.mrh a {
+  display: inline-block; vertical-align: middle; line-height: 24px; max-width: calc(100% - 64px);
+  overflow: hidden; text-overflow: ellipsis; text-decoration-color: transparent;
+}
+.mrh a:hover { text-decoration-color: currentColor; }
+.mrow.d0 .mrh a { font-weight: 700; color: var(--heading); }
+.mrow.d1 .mrh a { color: var(--link); }
+.mrow.d2 .mrh a, .mrow.d3 .mrh a { color: var(--link); font-size: 12.5px; }
+.mrn { margin-left: 6px; font-family: var(--font-mono); font-size: var(--fs-caps); font-variant-numeric: tabular-nums; }
+/* Expand/collapse toggle: a 24px square. */
+.mtw {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  width: 24px; height: 24px; padding: 0; margin: 0 2px 0 0; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--muted); font-size: 11px; cursor: pointer;
+}
+.mtw:hover { color: var(--link); background: var(--surface-2); }
+.mtw.ph { cursor: default; background: none; }
+
+/* Cell: the fill is the datum; the button fills the cell so the whole cell is the target. */
+.mc {
+  height: 26px; min-width: 50px; padding: 0; text-align: center;
+  border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); cursor: pointer;
+}
+.mcb {
+  display: block; width: 100%; height: 100%; min-height: 25px; padding: 0 6px; margin: 0; border: 0; background: none;
+  color: inherit; font-family: var(--font-mono); font-size: var(--fs-label); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.mcb:focus-visible { outline: 2px solid var(--link); outline-offset: -3px; }
+.mc.empty {
+  cursor: default;
+  background: repeating-linear-gradient(45deg, transparent, transparent 3px, var(--hatch) 3px, var(--hatch) 4px);
+}
+.mc.sel { box-shadow: inset 0 0 0 2px var(--sel-ring); }
+.mc:not(.empty):hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.mc.sel:hover { box-shadow: inset 0 0 0 2px var(--sel-ring); }
+
+/* ── drawer ─────────────────────────────────────────────────────────────────────────────────── */
+/* Geometry from `.drawer` (styles.css); here the column layout that lets the document list fill it. */
+.mdrawer { display: flex; flex-direction: column; overflow: hidden; }
+.mclose { position: absolute; top: 16px; right: 16px; }
+.mdrawer h2 {
+  font-size: var(--fs-h2-dossier); line-height: 1.2; font-weight: 800; margin: 0 76px 4px 0; padding: 0; border: 0;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.msub { font-size: var(--fs-ui); margin-bottom: 6px; }
+.mroles { font-size: var(--fs-ui); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* ── phone ──────────────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 759px) {
+  .mwrap { max-height: calc(100vh - var(--header-h) - 16px); }
+  .mcorner { min-width: 160px; white-space: normal; }
+  .mrh { min-width: 160px; max-width: 160px; }
+  .mglossary dl { grid-template-columns: 1fr; gap: 2px; }
+  .mglossary dd { margin-bottom: 6px; }
+  .mdrawer h2 { font-size: 18px; }
+}

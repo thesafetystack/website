@@ -1,0 +1,49 @@
+# Own-publication channels: a document collected from one of these is published by the mapped organisation
+# (ids of the release's organisation vocabulary). `no_org` lists the known channels that say nothing about one.
+mapped:
+  openai_blog: openai
+  openai_cards: openai
+  openai_alignment_blog: openai
+  anthropic_cards: anthropic
+  anthropic_alignment_blog: anthropic
+  transformer_circuits: anthropic
+  deepmind_blog: deepmind
+  deepmind_cards: deepmind
+  google_research: google-research
+  meta_cards: meta
+  xai_cards: xai
+  deepseek_cards: deepseek
+  qwen_cards: alibaba
+  mistral_blog: mistral
+  miri_blog: miri
+  uk_aisi_blog: uk-aisi
+  redwood_blog: redwood
+  far_ai_blog: far-ai
+  metr_blog: metr
+  apollo_blog: apollo
+  transluce_blog: transluce
+  arc_blog: arc
+  cooperative_ai_blog: cooperative-ai-foundation
+  clr_blog: center-on-long-term-risk
+  goodfire_blog: goodfire
+  forethought_blog: forethought
+  epoch_blog: epoch-ai
+  timaeus_blog: timaeus
+  meaning_alignment_blog: meaning-alignment-institute
+no_org:
+  - openalex
+  - semantic_scholar
+  - arxiv
+  - lesswrong
+  - alignmentforum
+  - card_dates
+  - paradigm3_news
+  - zvi_substack
+  - aisafetychina_substack
+  - import_ai
+  - softmax_blog
+  - manual_url
+  - manual_paper
+  - links_url
+  - links_paper
+  - links_forum
