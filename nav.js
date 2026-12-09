@@ -368,23 +368,6 @@
     document.head.appendChild(style);
   }
 
-  /* The latest release, from release.js, which the summary builder writes with each release: every footer shows its id. */
-  function applyRelease() {
-    const r = window.__TSS_RELEASE;
-    if (r && /^[0-9A-Za-z._-]+$/.test(String(r.id))) {
-      document.documentElement.setAttribute('data-release', String(r.id));
-      document.documentElement.style.setProperty('--tss-release', '"' + r.id + '"');
-    }
-  }
-  if (window.__TSS_RELEASE) applyRelease();
-  else if (!document.getElementById('site-release-js')) {
-    const s = document.createElement('script');
-    s.id = 'site-release-js';
-    s.src = new URL('release.js', (document.currentScript && document.currentScript.src) || location.href).href;
-    s.onload = applyRelease;
-    document.head.appendChild(s);
-  }
-
   /* Capture support.js's React root handle so client-side navigation can unmount cleanly */
   if (window.ReactDOM && window.ReactDOM.createRoot && !window.ReactDOM.__spaWrapped) {
     const origCreateRoot = window.ReactDOM.createRoot.bind(window.ReactDOM);
@@ -425,6 +408,7 @@
     if (!CLEAN_URLS) return pathname;
     const p = (pathname || '/').replace(/\/+$/, '') || '/';
     if (/^\/index(\.html)?$/i.test(p)) return '/';
+    if (window.__TSS_NATIVE_EXPLORER && /^\/explorer(\.html)?$/i.test(p)) return '/explorer/';
     const m = /^\/(why|stack|explorer|team)\.html$/i.exec(p);
     return m ? '/' + m[1].toLowerCase() : p;
   }
@@ -446,7 +430,13 @@
 
   const LOGO_SVG = '<svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true" style="display:block;flex:none"><polygon points="4,38 32,24 60,38 32,52" style="fill:var(--logo-slab);opacity:0.52"/><polygon points="4,28 32,14 60,28 32,42" style="fill:var(--logo-slab)"/><line x1="32" y1="4" x2="32" y2="60" style="stroke:var(--accent)" stroke-width="3.4" stroke-linecap="round"/></svg>';
   const styleQ = STYLE === 'brand' ? '?style=classic' : '';
-  const pageHref = (name) => (CLEAN_URLS ? (name === 'index' ? '/' : '/' + name) : name + '.html') + styleQ;
+  const pageHref = (name) => {
+    if (name === 'explorer' && window.__TSS_NATIVE_EXPLORER) {
+      return (CLEAN_URLS ? '/explorer/' : 'explorer/') + styleQ;
+    }
+    if (CLEAN_URLS) return (name === 'index' ? '/' : '/' + name) + styleQ;
+    return name + '.html' + styleQ;
+  };
   const SUN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
   const MOON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
 
@@ -501,6 +491,31 @@
     });
   }
   syncCurrentNav(currentKey);
+
+  /* The latest release, from release.js, which the summary builder writes with each release: every footer shows its id. */
+  function syncNativeExplorer() {
+    if (!window.__TSS_NATIVE_EXPLORER) return;
+    const href = pageHref('explorer');
+    header.querySelectorAll('a[data-page="explorer"]').forEach((a) => {
+      a.setAttribute('href', href);
+    });
+  }
+  function applyRelease() {
+    const r = window.__TSS_RELEASE;
+    if (r && /^[0-9A-Za-z._-]+$/.test(String(r.id))) {
+      document.documentElement.setAttribute('data-release', String(r.id));
+      document.documentElement.style.setProperty('--tss-release', '"' + r.id + '"');
+    }
+    syncNativeExplorer();
+  }
+  if (window.__TSS_RELEASE || window.__TSS_NATIVE_EXPLORER) applyRelease();
+  if (!window.__TSS_RELEASE && !document.getElementById('site-release-js')) {
+    const s = document.createElement('script');
+    s.id = 'site-release-js';
+    s.src = new URL('release.js', (document.currentScript && document.currentScript.src) || location.href).href;
+    s.onload = applyRelease;
+    document.head.appendChild(s);
+  }
 
   const mountHeader = () => {
     if (document.querySelector('.site-ribbon')) return;
@@ -789,6 +804,10 @@
     if (u.origin !== location.origin) return;
     const key = pageKeyFromPath(u.pathname);
     if (!key) {
+      if (window.__TSS_NATIVE_EXPLORER && /(^|\/)explorer(\.html)?$/i.test(u.pathname.replace(/\/+$/, ''))) {
+        const nextPath = CLEAN_URLS ? '/explorer/' : u.pathname.replace(/explorer(\.html)?$/i, 'explorer/');
+        if (nextPath !== u.pathname) { e.preventDefault(); location.href = nextPath + u.search + u.hash; return; }
+      }
       if (CLEAN_URLS) {
         const cp = cleanPath(u.pathname);
         if (cp !== u.pathname) { e.preventDefault(); location.href = cp + u.search + u.hash; }
@@ -839,8 +858,21 @@
   if (document.readyState === 'complete') scheduleWarm();
   else window.addEventListener('load', scheduleWarm, { once: true });
 
+  let explorerDataWarmed = false;
   let explorerPreconnected = false;
-  function warmExplorerOrigin() {
+  function warmExplorer() {
+    if (window.__TSS_NATIVE_EXPLORER) {
+      if (explorerDataWarmed) return;
+      explorerDataWarmed = true;
+      const saveData = navigator.connection && navigator.connection.saveData;
+      if (saveData) return;
+      // Same-origin HTTP/2 connection is already open: warm core.json and the precomputed Models
+      // snapshot (~320 KB gzipped) so clicking Dataset explorer renders immediately.
+      for (const path of ['./explorer/data/core.json', './explorer/data/matrix-initial.json']) {
+        fetch(new URL(path, location.href).href).catch(() => {});
+      }
+      return;
+    }
     if (explorerPreconnected) return;
     explorerPreconnected = true;
     const href = 'https://stack-model-explorer.gavento.workers.dev';
@@ -858,7 +890,7 @@
     try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
     if (u.origin !== location.origin) return;
     if (/(^|\/)explorer(\.html)?$/i.test(u.pathname.replace(/\/+$/, ''))) {
-      warmExplorerOrigin();
+      warmExplorer();
       return;
     }
     const key = pageKeyFromPath(u.pathname);

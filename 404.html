@@ -29,7 +29,7 @@
   p{margin:0 0 22px;font-size:16px;line-height:1.65}
   nav{display:flex;flex-wrap:wrap;gap:10px 22px;padding-top:18px;border-top:1px solid var(--border);font-size:14.5px;font-weight:600}
 </style>
-<script>try{var t=localStorage.getItem('tss-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<script>if(/^\/explorer\.html$/i.test(location.pathname))location.replace('/explorer/'+(location.search||'')+(location.hash||''));try{var t=localStorage.getItem('tss-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
 <div class="wrap">
@@ -51,9 +51,10 @@
     <p>The page you requested doesn’t exist on The Safety Stack.</p>
     <nav aria-label="Site">
       <a href="/">Home</a>
-      <a href="/why.html">Why Stack?</a>
-      <a href="/stack.html">Explore the stack</a>
-      <a href="/team.html">Team</a>
+      <a href="/stack">Stack by lab</a>
+      <a href="/explorer">Dataset explorer</a>
+      <a href="/why">Why Stack?</a>
+      <a href="/team">Team</a>
     </nav>
   </main>
 </div>
