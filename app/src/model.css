@@ -13,7 +13,7 @@
 .mid { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted); font-weight: 400; letter-spacing: 0; }
 .mgloss { font-size: var(--fs-body); line-height: 1.6; margin: 6px 0 8px; max-width: 78ch; }
 .mfacts { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: var(--fs-ui); }
-.mfact b { font-family: var(--font-mono); font-size: var(--fs-caps); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin-right: 6px; }
+.mfact b { font-size: var(--fs-label); color: var(--heading); font-weight: 600; margin-right: 6px; }
 .mfact a { display: inline-block; min-height: 24px; }
 .mnote { font-size: var(--fs-ui); margin: 6px 0 0; max-width: 100ch; }
 .mstats { font-size: var(--fs-ui); margin: 4px 0; font-variant-numeric: tabular-nums; }
@@ -54,7 +54,7 @@
 .tlsvg { display: block; }
 .tlgrid { stroke: var(--border); stroke-width: 1; }
 .tlyear { font-family: var(--font-mono); font-size: var(--fs-caps); fill: var(--muted); font-variant-numeric: tabular-nums; }
-.tlband { font-family: var(--font-mono); font-size: var(--fs-caps); fill: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.tlband { font-size: 11px; font-weight: 500; fill: var(--muted); }
 .tlyearband { fill: var(--bar-track); }
 /* A dot with a role: translucent fill by strength, a ring in the role's mark colour (3:1). */
 .tldot { cursor: pointer; }

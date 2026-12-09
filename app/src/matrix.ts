@@ -106,10 +106,7 @@ export function columns(axis: ColumnAxis, core: Pick<Core, 'org_columns'>): Colu
 
 const closureMemo = new WeakMap<VocabIndex, Map<string, readonly string[]>>()
 
-/** Node → the node and every ancestor, for the whole catalogue, computed once per index. A node the
- *  catalogue does not contain maps to itself alone, which keeps it out of every row (rows come from
- *  the catalogue); `unknownNodes` surfaces that case instead of swallowing it. */
-export function ancestorClosure(idx: VocabIndex): (id: string) => readonly string[] {
+function closureMap(idx: VocabIndex): Map<string, readonly string[]> {
   let closure = closureMemo.get(idx)
   if (!closure) {
     closure = new Map()
@@ -126,7 +123,14 @@ export function ancestorClosure(idx: VocabIndex): (id: string) => readonly strin
     }
     closureMemo.set(idx, closure)
   }
-  const map = closure
+  return closure
+}
+
+/** Node → the node and every ancestor, for the whole catalogue, computed once per index. A node the
+ *  catalogue does not contain maps to itself alone, which keeps it out of every row (rows come from
+ *  the catalogue); `unknownNodes` surfaces that case instead of swallowing it. */
+export function ancestorClosure(idx: VocabIndex): (id: string) => readonly string[] {
+  const map = closureMap(idx)
   return (id) => map.get(id) ?? [id]
 }
 
@@ -135,14 +139,20 @@ export function ancestorClosure(idx: VocabIndex): (id: string) => readonly strin
  *  matrix is quietly missing rows — so the page says so. */
 export function unknownNodes(docs: readonly DocRow[], idx: VocabIndex): string[] {
   const out = new Set<string>()
-  for (const doc of docs) {
-    for (const node of Object.keys(doc.r)) if (!idx.byId.has(node)) out.add(node)
-    for (const node of Object.keys(doc.v ?? {})) if (!idx.byId.has(node)) out.add(node)
+  const byId = idx.byId
+  for (let i = 0; i < docs.length; i++) {
+    const doc = docs[i]
+    for (const node in doc.r) if (!byId.has(node)) out.add(node)
+    if (doc.v) {
+      for (const node in doc.v) if (!byId.has(node)) out.add(node)
+    }
   }
   return [...out].sort()
 }
 
 const signalMemo = new WeakMap<VocabIndex, WeakMap<DocRow, ReadonlyMap<string, RolesMap>>>()
+
+const EMPTY_SIGNALS: ReadonlyMap<string, RolesMap> = new Map()
 
 /** What one document says about every row it falls in: row node → the roles of the row's subtree
  *  merged by max (catalogue rows only). The rows are the ancestor closure of the nodes the document grades.
@@ -154,20 +164,46 @@ export function rowSignals(idx: VocabIndex): (doc: DocRow) => ReadonlyMap<string
     signalMemo.set(idx, memo)
   }
   const cache = memo
-  const closure = ancestorClosure(idx)
+  const chains = closureMap(idx)
   return (doc) => {
     const hit = cache.get(doc)
     if (hit) return hit
-    const out = new Map<string, Record<string, number>>()
-    for (const [node, roles] of docNodeRoles(doc)) {
-      for (const row of closure(node)) {
-        if (!idx.byId.has(row)) continue
-        let acc = out.get(row)
-        if (!acc) {
-          acc = {}
-          out.set(row, acc)
+    const nodeRoles = docNodeRoles(doc)
+    if (nodeRoles.size === 0) {
+      cache.set(doc, EMPTY_SIGNALS)
+      return EMPTY_SIGNALS
+    }
+    const out = new Map<string, RolesMap>()
+    if (nodeRoles.size === 1) {
+      for (const [node, roles] of nodeRoles) {
+        const chain = chains.get(node)
+        if (chain) for (let i = 0; i < chain.length; i++) out.set(chain[i], roles)
+      }
+      cache.set(doc, out)
+      return out
+    }
+    let cloned: Set<string> | null = null
+    for (const [node, roles] of nodeRoles) {
+      const chain = chains.get(node)
+      if (!chain) continue
+      for (let i = 0; i < chain.length; i++) {
+        const row = chain[i]
+        const existing = out.get(row)
+        if (!existing) {
+          // Copy-on-conflict: share the read-only RolesMap directly unless a second node in the
+          // same document also rolls up into this ancestor row.
+          out.set(row, roles)
+        } else if (existing !== roles) {
+          if (cloned?.has(row)) {
+            mergeMax(existing as Record<string, number>, roles)
+          } else {
+            const acc: Record<string, number> = { ...existing }
+            mergeMax(acc, roles)
+            out.set(row, acc)
+            if (!cloned) cloned = new Set()
+            cloned.add(row)
+          }
         }
-        mergeMax(acc, roles)
       }
     }
     cache.set(doc, out)
@@ -274,24 +310,59 @@ export function buildAggregate(
   core: Pick<Core, 'orgs' | 'org_columns'>,
 ): Aggregate<MatrixCell> {
   const signals = rowSignals(idx)
-  const colsFor = columnsOf(axis, core)
   const cells = new Map<string, Map<string, MatrixCell>>()
   const rowKeys: string[] = []
   const colKeys: string[] = []
   const seenCols = new Set<string>()
 
-  for (const doc of docs) {
-    for (const [rowKey, signal] of signals(doc)) {
-      let row = cells.get(rowKey)
-      if (!row) {
-        row = new Map()
-        cells.set(rowKey, row)
-        rowKeys.push(rowKey)
+  if (axis === 'roles') {
+    for (let d = 0; d < docs.length; d++) {
+      for (const [rowKey, signal] of signals(docs[d])) {
+        let row = cells.get(rowKey)
+        if (!row) {
+          row = new Map()
+          cells.set(rowKey, row)
+          rowKeys.push(rowKey)
+        }
+        for (const colKey in signal) {
+          const strength = signal[colKey]
+          if (strength <= 0 || !isRole(colKey)) continue
+          if (!seenCols.has(colKey)) {
+            seenCols.add(colKey)
+            colKeys.push(colKey)
+          }
+          let cell = row.get(colKey)
+          if (!cell) {
+            cell = { docs: 0, roles: {} }
+            row.set(colKey, cell)
+          }
+          cell.docs += 1
+          // On this axis the cell IS one role: merging the row's other roles in would paint the
+          // column's colour from a role that belongs to a different column.
+          if (strength > (cell.roles[colKey] ?? 0)) cell.roles[colKey] = strength
+        }
       }
-      for (const colKey of colsFor(doc, signal)) {
-        if (!seenCols.has(colKey)) {
-          seenCols.add(colKey)
-          colKeys.push(colKey)
+    }
+    return { cells, rowKeys, colKeys, get: (r, c) => cells.get(r)?.get(c) }
+  }
+
+  const resolveOrgs = axis === 'orgs' ? orgColumnResolver(core) : null
+  for (let d = 0; d < docs.length; d++) {
+    const doc = docs[d]
+    const docSignals = signals(doc)
+    if (docSignals.size === 0) continue
+    if (axis === 'doctypes') {
+      const colKey = docTypeGroup(doc.ty)
+      if (!seenCols.has(colKey)) {
+        seenCols.add(colKey)
+        colKeys.push(colKey)
+      }
+      for (const [rowKey, signal] of docSignals) {
+        let row = cells.get(rowKey)
+        if (!row) {
+          row = new Map()
+          cells.set(rowKey, row)
+          rowKeys.push(rowKey)
         }
         let cell = row.get(colKey)
         if (!cell) {
@@ -299,12 +370,33 @@ export function buildAggregate(
           row.set(colKey, cell)
         }
         cell.docs += 1
-        if (axis === 'roles') {
-          // On this axis the cell IS one role: merging the row's other roles in would paint the
-          // column's colour from a role that belongs to a different column.
-          const strength = signal[colKey] ?? 0
-          if (strength > (cell.roles[colKey] ?? 0)) cell.roles[colKey] = strength
-        } else {
+        mergeMax(cell.roles, signal)
+      }
+    } else {
+      const cols = resolveOrgs!(doc)
+      if (cols.length === 0) continue
+      for (let c = 0; c < cols.length; c++) {
+        const colKey = cols[c]
+        if (!seenCols.has(colKey)) {
+          seenCols.add(colKey)
+          colKeys.push(colKey)
+        }
+      }
+      for (const [rowKey, signal] of docSignals) {
+        let row = cells.get(rowKey)
+        if (!row) {
+          row = new Map()
+          cells.set(rowKey, row)
+          rowKeys.push(rowKey)
+        }
+        for (let c = 0; c < cols.length; c++) {
+          const colKey = cols[c]
+          let cell = row.get(colKey)
+          if (!cell) {
+            cell = { docs: 0, roles: {} }
+            row.set(colKey, cell)
+          }
+          cell.docs += 1
           mergeMax(cell.roles, signal)
         }
       }

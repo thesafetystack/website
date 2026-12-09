@@ -589,7 +589,7 @@ const WORDING = {
     statements: [
       { name: 'counts documents discussing both', all: [/discuss both/i, /model/i, /technique/i] },
       { name: 'not evidence of application', all: [/not evidence that the technique was applied/i, /deployed by its maker/i] },
-      { name: 'grouping is an editorial draft', all: [/editorial grouping|a draft that no person has reviewed/i, /draft/i, /not part of the taxonomy/i] },
+      { name: 'grouping is an editorial draft', all: [/editorial grouping|unreviewed draft/i, /draft/i, /not part of the taxonomy/i] },
       { name: 'counts follow publication', all: [/counts follow how much is published/i] },
       { name: 'empty cell', all: [/empty cell means no documents were found in this release/i] },
       { name: 'labels not individually verified', all: [/not been individually verified/i] },
@@ -667,7 +667,6 @@ function menuProblems(m, route, v, embedded = false) {
     if (!embedded && (!m.ribbon || Math.abs(m.bar.top - m.ribbon.bottom) > 1)) bad.push(`bar top ${m.bar?.top} ≠ ribbon bottom ${m.ribbon?.bottom}`)
     if (embedded && Math.abs(m.bar.top) > 1) bad.push(`bar top ${m.bar.top} in the frame`)
     if (Math.abs(m.bar.left) > 1 || Math.abs(m.bar.width - m.viewport) > 1) bad.push(`bar ${m.bar.left}+${m.bar.width} ≠ viewport ${m.viewport}`)
-    if (!embedded && m.items.some((i) => i.font !== m.siteFont)) bad.push(`item font ${m.items[0].font} ≠ site menu ${m.siteFont}`)
     for (const i of m.items) if (i.box.width < 24 || i.box.height < 24) bad.push(`${i.text} ${Math.round(i.box.width)}×${Math.round(i.box.height)} < 24`)
   } else {
     for (const i of m.items) {
@@ -676,7 +675,7 @@ function menuProblems(m, route, v, embedded = false) {
     }
     if (m.nav.scrollWidth > m.nav.clientWidth + 1 && !/auto|scroll/.test(m.nav.overflowX)) bad.push('menu overflows without scrolling')
   }
-  if (!embedded && v.width >= 1000 && !m.self.includes('Dataset explorer')) bad.push(`“Use the data” current entry ${JSON.stringify(m.self)}`)
+  if (!embedded && v.width >= 1000 && !m.self.includes('Dataset explorer')) bad.push(`Primary nav current entry ${JSON.stringify(m.self)}`)
   return bad
 }
 
@@ -1813,12 +1812,13 @@ function readLayout(page) {
     const howto = [...main.querySelectorAll('h2')].find((h) => h.textContent.trim() === 'How to read this')
     const legend = main.querySelector('.mlegend')
     const gridBox = table?.parentElement
-    const proto = bar && [...bar.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === 'prototype')
+    const navEl = bar?.querySelector('nav[aria-label="Explorer views"]')
+    const activeSeg = navEl?.querySelector('a[aria-current="page"]') ?? null
     const bgChain = []
-    for (let e = proto; e; e = e.parentElement) bgChain.push(getComputedStyle(e).backgroundColor)
+    for (let e = activeSeg; e; e = e.parentElement) bgChain.push(getComputedStyle(e).backgroundColor)
     bgChain.push(getComputedStyle(document.documentElement).backgroundColor)
     return {
-      title: title && { left: r(title).left, text: title.parentElement.textContent.replace(/\s+/g, ' ').trim() },
+      navBox: navEl ? { left: r(navEl).left, right: r(navEl).right } : null,
       h1: h1 && r(h1).left,
       lastItem: items.length ? r(items[items.length - 1]).right : null,
       column: { left: r(main).left + parseFloat(cs.paddingLeft), right: r(main).right - parseFloat(cs.paddingRight) },
@@ -1828,7 +1828,7 @@ function readLayout(page) {
       howtoAfter: howto ? !before(howto) : null,
       legendGap: legend && gridBox ? Math.round(r(gridBox).top - r(legend).bottom) : null,
       legendBefore: legend ? !!before(legend) : null,
-      proto: proto && { color: getComputedStyle(proto).color, bgChain },
+      activeSeg: activeSeg && { color: getComputedStyle(activeSeg).color, bgChain },
     }
   })
 }
@@ -1860,12 +1860,11 @@ async function checkLayout(checks, browser, base, shots) {
             { hash, ready: view.ready },
             async (page) => {
               const l = await readLayout(page)
-              if (!l.title) row.push(`${tag}: no “Dataset explorer” title`)
+              if (!l.navBox) row.push(`${tag}: no segmented view switcher`)
               else {
-                if (!/^Dataset explorer prototype$/.test(l.title.text)) row.push(`${tag}: title row reads “${l.title.text}”`)
-                if (Math.abs(l.title.left - l.h1) > 1) row.push(`${tag}: title left ${l.title.left} ≠ heading ${l.h1}`)
+                if (Math.abs(l.navBox.left - l.column.left) > 1) row.push(`${tag}: switcher left ${l.navBox.left} ≠ column ${l.column.left}`)
+                if (Math.abs(l.navBox.right - l.column.right) > 1) row.push(`${tag}: switcher right ${l.navBox.right} ≠ column ${l.column.right}`)
               }
-              if (Math.abs(l.lastItem - l.column.right) > 1) row.push(`${tag}: last menu item right ${l.lastItem} ≠ column ${l.column.right}`)
               if (l.gridY !== null && (width === 390 || width === 1280)) grid.push(`${tag} ${l.gridY}`)
               if (width === 1280 && !embedded) {
                 const sentences = l.intro ? l.intro.split(/(?<=[.!?])\s+(?=[A-Z“(])/).length : 0
@@ -1922,8 +1921,7 @@ async function checkLayout(checks, browser, base, shots) {
     order,
   )
   checks.add('gridrow-layout', true, `first grid row y: ${grid.join('; ')}`, grid)
-  // The "prototype" label against the bar it sits on (the bar's translucent layers composited over the
-  // page background), in both schemes.
+  // Active segmented-nav tab contrast in both schemes.
   const ratios = []
   for (const scheme of ['light', 'dark']) {
     await cold(
@@ -1932,9 +1930,10 @@ async function checkLayout(checks, browser, base, shots) {
       { hash: '#/', ready: READY.matrix },
       async (page) => {
         const l = await readLayout(page)
-        const layers = l.proto.bgChain.map(parseColor)
-        const fg = parseColor(l.proto.color)
-        if (!fg || layers.some((x) => !x)) return ratios.push({ scheme, ratio: null, raw: l.proto })
+        if (!l.activeSeg) return ratios.push({ scheme, ratio: null, raw: null })
+        const layers = l.activeSeg.bgChain.map(parseColor)
+        const fg = parseColor(l.activeSeg.color)
+        if (!fg || layers.some((x) => !x)) return ratios.push({ scheme, ratio: null, raw: l.activeSeg })
         let bg = [255, 255, 255, 1]
         for (const layer of layers.reverse()) bg = over(layer, bg)
         ratios.push({ scheme, ratio: contrast(over(fg, bg), bg) })
@@ -1944,7 +1943,7 @@ async function checkLayout(checks, browser, base, shots) {
     )
   }
   checks.add(
-    'prototype-contrast',
+    'switcher-contrast',
     ratios.length === 2 && ratios.every((x) => x.ratio >= 4.5),
     ratios.map((x) => `${x.scheme} ${x.ratio === null ? `unreadable colour ${JSON.stringify(x.raw)}` : `${x.ratio.toFixed(2)}:1`}`).join(', ') + ' (≥ 4.5)',
     ratios,

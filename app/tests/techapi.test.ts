@@ -17,6 +17,7 @@ import {
   TechsChunkWireSchema,
   decodeTechsChunk,
   packTechStrengths,
+  parseTechsChunkWire,
   unpackTechStrengths,
 } from '../src/techContracts'
 import { bucketOf } from '../src/shard'
@@ -115,6 +116,17 @@ describe('techs/<k>.json', () => {
     expect(at([[0, 1, 2]])).toBe(false)
     expect(at([[0, 1]])).toBe(false)
     expect(TechsChunkWireSchema.safeParse({ ...w, ids: w.ids.slice(1) }).success).toBe(false)
+    // parseTechsChunkWire enforces the same rules as TechsChunkWireSchema
+    const fastAt = (t: unknown) => parseTechsChunkWire({ ...w, n: 1, ids: ['x'], t }).ok
+    expect(parseTechsChunkWire(w).ok).toBe(true)
+    expect(fastAt([[0, 11, 0]])).toBe(true)
+    expect(fastAt([[w.techniques, 1, 0]])).toBe(false)
+    expect(fastAt([[0, 15, 0]])).toBe(false)
+    expect(fastAt([[0, 10, 0]])).toBe(false)
+    expect(fastAt([[0, 1, 2]])).toBe(false)
+    expect(fastAt([[0, 1]])).toBe(false)
+    expect(parseTechsChunkWire({ ...w, extra: 1 }).ok).toBe(false)
+    expect(parseTechsChunkWire({ ...w, ids: w.ids.slice(1) }).ok).toBe(false)
   })
 })
 

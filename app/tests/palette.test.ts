@@ -499,14 +499,9 @@ describe('dark scheme', () => {
   })
 })
 
-describe('the "prototype" label (--faint)', () => {
-  it('is fainter than --muted and still 4.5:1 on the explorer bar in both schemes', () => {
-    const styles = readFileSync(join(__dirname, '../src/styles.css'), 'utf8')
+describe('the segmented explorer nav contrast', () => {
+  it('clears 4.5:1 on both active and inactive segments in both schemes', () => {
     const tokens = readFileSync(join(__dirname, '../src/site-tokens.css'), 'utf8')
-    const m = /--faint: color-mix\(in srgb, var\(--muted\) (\d+)%, var\(--surface\)\)/.exec(styles)
-    expect(m, '--faint definition').not.toBeNull()
-    const share = Number(m?.[1]) / 100
-    expect(styles).toMatch(/\.prototype \{[^}]*color: var\(--faint\)/)
     const block = (start: string) => tokens.slice(tokens.indexOf(start))
     const value = (css: string, name: string) => {
       const v = new RegExp(`${name}:\\s*(#[0-9a-f]{6,8})`, 'i').exec(css)?.[1]
@@ -517,17 +512,11 @@ describe('the "prototype" label (--faint)', () => {
       ['light', block(':root {')],
       ['dark', block(':root[data-theme="dark"] {')],
     ] as const) {
-      const muted = value(css, '--muted')
+      const heading = value(css, '--heading')
       const surface = value(css, '--surface')
-      const bg = value(css, '--bg')
-      const glass = value(css, '--surface-glass')
-      // the bar: the glass colour at its alpha over the page background
-      const bar = compositeOn(glass.slice(0, 7), parseInt(glass.slice(7, 9), 16) / 255, bg)
-      const faint = compositeOn(muted, share, surface)
-      const ratio = contrastRatio(faint, bar)
-      expect(ratio, `${scheme} ${faint} on ${bar}`).toBeGreaterThanOrEqual(4.5)
-      expect(contrastRatio(faint, bg), `${scheme} on the page`).toBeGreaterThanOrEqual(4.5)
-      expect(ratio, scheme).toBeLessThan(contrastRatio(muted, bar))
+      const surface2 = value(css, '--surface-2')
+      expect(contrastRatio(heading, surface2), `${scheme} inactive segment`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(surface, heading), `${scheme} active segment`).toBeGreaterThanOrEqual(4.5)
     }
   })
 })

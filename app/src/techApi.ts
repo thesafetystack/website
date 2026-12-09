@@ -6,9 +6,9 @@
 //   loadTechRows(onProgress)   techs/<k>.json, all K chunks in parallel, aligned with loadDocs()
 //   loadDocTechniques(id)      tdoc/<bucket>.json    the document page's "Safety techniques" section
 
-import { DataError, getData, loadCore, loadDocs } from './api'
+import { DataError, clearPrefetches, getData, getValidatedData, loadCore, loadDocs } from './api'
 import type { DocTechRows, TechDetail, TechDocBucket, Techniques } from './techContracts'
-import { TechDocBucketSchema, TechniquesSchema, TechsChunkWireSchema, decodeTechsChunk } from './techContracts'
+import { TechDocBucketSchema, TechniquesSchema, decodeTechsChunk, parseTechsChunkWire } from './techContracts'
 import { bucketOf } from './shard'
 
 let techniquesPromise: Promise<Techniques> | null = null
@@ -32,6 +32,13 @@ export function loadTechniques(): Promise<Techniques> {
   return techniquesPromise
 }
 
+function reloadTechniques(): Promise<Techniques> {
+  techniquesPromise = evictOnReject(getData('techniques.json', TechniquesSchema, { cache: 'reload' }), () => {
+    techniquesPromise = null
+  })
+  return techniquesPromise
+}
+
 /** Every document's technique rows, in the order of `loadDocs()` (index i belongs to docs[i]). All
  *  `techniques.json shards.techs` chunks are fetched in parallel; the chunk count must equal the docs
  *  chunk count of core.json and every id must equal the id of the document at the same position, or
@@ -45,12 +52,12 @@ export function loadTechRows(onProgress?: Progress): Promise<DocTechRows[]> {
     const progress = { loaded: 0, total: 0, listeners: new Set<Progress>(onProgress ? [onProgress] : []) }
     rowsProgress = progress
     const tell = () => progress.listeners.forEach((f) => f(progress.loaded, progress.total))
-    const load = async (): Promise<DocTechRows[]> => {
-      const [core, techniques] = await Promise.all([loadCore(), loadTechniques()])
+    const fetchAll = async (techniques: Techniques, docsShards: number, init?: RequestInit): Promise<DocTechRows[]> => {
       const total = techniques.shards.techs
-      if (total !== core.shards.docs) {
-        throw new DataError('techniques.json', `${total} technique chunks, core.json has ${core.shards.docs} docs chunks`, 'shape')
+      if (total !== docsShards) {
+        throw new DataError('techniques.json', `${total} technique chunks, core.json has ${docsShards} docs chunks`, 'shape')
       }
+      progress.loaded = 0
       progress.total = total
       tell()
       const [docs, chunks] = await Promise.all([
@@ -58,7 +65,7 @@ export function loadTechRows(onProgress?: Progress): Promise<DocTechRows[]> {
         Promise.all(
           Array.from({ length: total }, async (_, k) => {
             const path = `techs/${k}.json`
-            const wire = await getData(path, TechsChunkWireSchema)
+            const wire = await getValidatedData(path, parseTechsChunkWire, init)
             if (wire.chunk !== k || wire.chunks !== total) {
               throw new DataError(path, `chunk ${wire.chunk} of ${wire.chunks}, expected ${k} of ${total}`, 'shape')
             }
@@ -71,6 +78,7 @@ export function loadTechRows(onProgress?: Progress): Promise<DocTechRows[]> {
           }),
         ),
       ])
+      clearPrefetches('techs/')
       const ids = chunks.flatMap((c) => c.ids)
       if (ids.length !== docs.length) {
         throw new DataError('techs/', `${ids.length} documents, the document rows have ${docs.length}`, 'shape')
@@ -81,6 +89,25 @@ export function loadTechRows(onProgress?: Progress): Promise<DocTechRows[]> {
         }
       }
       return chunks.flatMap((c) => c.rows)
+    }
+    const load = async (): Promise<DocTechRows[]> => {
+      const [core, techniques] = await Promise.all([loadCore(), loadTechniques()])
+      try {
+        return await fetchAll(techniques, core.shards.docs)
+      } catch (err) {
+        if (
+          err instanceof DataError &&
+          err.kind === 'shape' &&
+          /technique chunks|expected \d+ of|techniques, techniques\.json|documents, the document rows|document \d+ is/.test(
+            err.message,
+          )
+        ) {
+          clearPrefetches('techs/')
+          const fresh = await reloadTechniques()
+          return await fetchAll(fresh, core.shards.docs, { cache: 'reload' })
+        }
+        throw err
+      }
     }
     const p = load()
     const done = () => {

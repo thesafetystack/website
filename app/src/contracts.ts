@@ -326,23 +326,199 @@ export const DocsChunkWireSchema = z
   })
 export type DocsChunkWire = z.infer<typeof DocsChunkWireSchema>
 
+const ROLE_CODES: readonly string[] = ROLES.map((r) => ROLE_CODE[r])
+const MAX_PACKED = 10 ** ROLES.length
+const validPackedCache = new Set<number>()
+
 /** Every digit 0..4, at most one digit per role, not all zero. */
 function validPacked(packed: number): boolean {
-  if (!Number.isSafeInteger(packed) || packed <= 0 || packed >= 10 ** ROLES.length) return false
+  if (validPackedCache.has(packed)) return true
+  if (!Number.isSafeInteger(packed) || packed <= 0 || packed >= MAX_PACKED) return false
   for (let x = packed; x > 0; x = Math.floor(x / 10)) if (x % 10 > 4) return false
+  validPackedCache.add(packed)
   return true
+}
+
+const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k)
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0
+
+function checkExactKeys(o: Record<string, unknown>, keys: readonly string[], prefix: string): string | null {
+  for (const k of keys) {
+    if (!hasOwn(o, k)) return `${prefix ? `${prefix}.` : ''}${k} Required`
+  }
+  if (Object.keys(o).length !== keys.length) {
+    for (const k of Object.keys(o)) {
+      if (!keys.includes(k)) return `${prefix || '<root>'} Unrecognized key(s) in object: '${k}'`
+    }
+  }
+  return null
+}
+
+const DOCS_WIRE_KEYS = ['format', 'chunk', 'chunks', 'n', 'tables', 'cols'] as const
+const DOCS_TABLE_KEYS = ['ch', 'dk', 'ty', 'node', 'org'] as const
+const DOCS_COL_KEYS = ['id', 't', 'a', 'an', 'd', 'ty', 'dk', 'ch', 'oc', 'oa', 'r', 'v', 'fl'] as const
+
+/** Strict single-pass validator equivalent to `DocsChunkWireSchema`, used on the hot `loadDocs()` path
+ *  to avoid per-element Zod allocation across 40k+ rows while enforcing every invariant. */
+export function parseDocsChunkWire(
+  raw: unknown,
+): { ok: true; data: DocsChunkWire } | { ok: false; error: string } {
+  if (!isPlainObject(raw)) return { ok: false, error: '<root> Expected object' }
+  const rootKeysErr = checkExactKeys(raw, DOCS_WIRE_KEYS, '')
+  if (rootKeysErr) return { ok: false, error: rootKeysErr }
+  if (raw.format !== 'docs-1') return { ok: false, error: "format Invalid literal value, expected 'docs-1'" }
+  if (!isNonNegInt(raw.chunk)) return { ok: false, error: 'chunk Expected non-negative integer' }
+  if (!isPosInt(raw.chunks)) return { ok: false, error: 'chunks Expected positive integer' }
+  if (!isNonNegInt(raw.n)) return { ok: false, error: 'n Expected non-negative integer' }
+  const n = raw.n
+
+  const tables = raw.tables
+  if (!isPlainObject(tables)) return { ok: false, error: 'tables Expected object' }
+  const tablesErr = checkExactKeys(tables, DOCS_TABLE_KEYS, 'tables')
+  if (tablesErr) return { ok: false, error: tablesErr }
+  for (const name of DOCS_TABLE_KEYS) {
+    const arr = tables[name]
+    if (!Array.isArray(arr)) return { ok: false, error: `tables.${name} Expected array` }
+    for (let i = 0; i < arr.length; i++) {
+      if (typeof arr[i] !== 'string') return { ok: false, error: `tables.${name}.${i} Expected string` }
+    }
+  }
+  const chLen = (tables.ch as string[]).length
+  const dkLen = (tables.dk as string[]).length
+  const tyLen = (tables.ty as string[]).length
+  const nodeLen = (tables.node as string[]).length
+  const orgLen = (tables.org as string[]).length
+
+  const cols = raw.cols
+  if (!isPlainObject(cols)) return { ok: false, error: 'cols Expected object' }
+  const colsErr = checkExactKeys(cols, DOCS_COL_KEYS, 'cols')
+  if (colsErr) return { ok: false, error: colsErr }
+  for (const name of DOCS_COL_KEYS) {
+    const col = cols[name]
+    if (!Array.isArray(col)) return { ok: false, error: `cols.${name} Expected array` }
+    if (col.length !== n) return { ok: false, error: `cols.${name} length ${col.length}, n is ${n}` }
+  }
+
+  const colId = cols.id as unknown[]
+  const colT = cols.t as unknown[]
+  const colA = cols.a as unknown[]
+  const colAn = cols.an as unknown[]
+  const colD = cols.d as unknown[]
+  const colTy = cols.ty as unknown[]
+  const colDk = cols.dk as unknown[]
+  const colCh = cols.ch as unknown[]
+  const colOc = cols.oc as unknown[]
+  const colOa = cols.oa as unknown[]
+  const colR = cols.r as unknown[]
+  const colV = cols.v as unknown[]
+  const colFl = cols.fl as unknown[]
+
+  for (let i = 0; i < n; i++) {
+    if (typeof colId[i] !== 'string') return { ok: false, error: `cols.id.${i} Expected string` }
+    if (typeof colT[i] !== 'string') return { ok: false, error: `cols.t.${i} Expected string` }
+
+    const authors = colA[i]
+    if (!Array.isArray(authors)) return { ok: false, error: `cols.a.${i} Expected array` }
+    for (let j = 0; j < authors.length; j++) {
+      if (typeof authors[j] !== 'string') return { ok: false, error: `cols.a.${i}.${j} Expected string` }
+    }
+
+    if (!isNonNegInt(colAn[i])) return { ok: false, error: `cols.an.${i} Expected non-negative integer` }
+
+    const d = colD[i]
+    if (d !== null && typeof d !== 'string') return { ok: false, error: `cols.d.${i} Expected string or null` }
+
+    const ty = colTy[i]
+    if (ty !== null) {
+      if (!isNonNegInt(ty)) return { ok: false, error: `cols.ty.${i} Expected non-negative integer or null` }
+      if (ty >= tyLen) return { ok: false, error: `cols.ty.${i} index ${ty} out of range` }
+    }
+    const dk = colDk[i]
+    if (dk !== null) {
+      if (!isNonNegInt(dk)) return { ok: false, error: `cols.dk.${i} Expected non-negative integer or null` }
+      if (dk >= dkLen) return { ok: false, error: `cols.dk.${i} index ${dk} out of range` }
+    }
+    const ch = colCh[i]
+    if (ch !== null) {
+      if (!isNonNegInt(ch)) return { ok: false, error: `cols.ch.${i} Expected non-negative integer or null` }
+      if (ch >= chLen) return { ok: false, error: `cols.ch.${i} index ${ch} out of range` }
+    }
+
+    const oc = colOc[i]
+    if (!Array.isArray(oc)) return { ok: false, error: `cols.oc.${i} Expected array` }
+    for (let j = 0; j < oc.length; j++) {
+      const idxVal = oc[j]
+      if (!isNonNegInt(idxVal)) return { ok: false, error: `cols.oc.${i}.${j} Expected non-negative integer` }
+      if (idxVal >= orgLen) return { ok: false, error: `cols.oc.${i} index ${idxVal} out of range` }
+    }
+
+    const oa = colOa[i]
+    if (!Array.isArray(oa)) return { ok: false, error: `cols.oa.${i} Expected array` }
+    for (let j = 0; j < oa.length; j++) {
+      const idxVal = oa[j]
+      if (!isNonNegInt(idxVal)) return { ok: false, error: `cols.oa.${i}.${j} Expected non-negative integer` }
+      if (idxVal >= orgLen) return { ok: false, error: `cols.oa.${i} index ${idxVal} out of range` }
+    }
+
+    const rFlat = colR[i]
+    if (!Array.isArray(rFlat)) return { ok: false, error: `cols.r.${i} Expected array` }
+    if (rFlat.length % 2 !== 0) return { ok: false, error: `cols.r.${i} odd length` }
+    for (let j = 0; j < rFlat.length; j += 2) {
+      const nodeIdx = rFlat[j]
+      const packed = rFlat[j + 1]
+      if (!isNonNegInt(nodeIdx)) return { ok: false, error: `cols.r.${i}.${j} Expected non-negative integer` }
+      if (nodeIdx >= nodeLen) return { ok: false, error: `cols.r.${i} node index ${nodeIdx} out of range` }
+      if (!isNonNegInt(packed) || !validPacked(packed)) {
+        return { ok: false, error: `cols.r.${i} packed strengths ${String(packed)} invalid` }
+      }
+    }
+
+    const vFlat = colV[i]
+    if (!Array.isArray(vFlat)) return { ok: false, error: `cols.v.${i} Expected array` }
+    if (vFlat.length % 2 !== 0) return { ok: false, error: `cols.v.${i} odd length` }
+    for (let j = 0; j < vFlat.length; j += 2) {
+      const nodeIdx = vFlat[j]
+      const packed = vFlat[j + 1]
+      if (!isNonNegInt(nodeIdx)) return { ok: false, error: `cols.v.${i}.${j} Expected non-negative integer` }
+      if (nodeIdx >= nodeLen) return { ok: false, error: `cols.v.${i} node index ${nodeIdx} out of range` }
+      if (!isNonNegInt(packed) || !validPacked(packed)) {
+        return { ok: false, error: `cols.v.${i} packed strengths ${String(packed)} invalid` }
+      }
+    }
+
+    const fl = colFl[i]
+    if (!isNonNegInt(fl) || fl > 31) return { ok: false, error: `cols.fl.${i} Expected integer in 0..31` }
+  }
+
+  return { ok: true, data: raw as DocsChunkWire }
 }
 
 /** Packed strengths -> {role code -> strength}, nonzero only. */
 export function unpackStrengths(packed: number): Record<string, number> {
   const out: Record<string, number> = {}
   let x = packed
-  for (const role of ROLES) {
+  for (let i = 0; x > 0 && i < ROLE_CODES.length; i++) {
     const s = x % 10
-    if (s > 0) out[ROLE_CODE[role]] = s
+    if (s > 0) out[ROLE_CODES[i]] = s
     x = Math.floor(x / 10)
   }
   return out
+}
+
+// Decoded role-code maps shared across rows with identical packed integers (~400 distinct combinations
+// across 40k+ documents). Frozen so callers cannot accidentally mutate a shared entry.
+const sharedPackedRoles = new Map<number, Record<string, number>>()
+
+function unpackStrengthsShared(packed: number): Record<string, number> {
+  let hit = sharedPackedRoles.get(packed)
+  if (!hit) {
+    hit = Object.freeze(unpackStrengths(packed))
+    sharedPackedRoles.set(packed, hit)
+  }
+  return hit
 }
 
 /** {role code -> strength} -> packed strengths (the export's encoding; for tests and fixtures). */
@@ -356,31 +532,62 @@ export function packStrengths(codes: Readonly<Record<string, number>>): number {
 
 function unpackMap(flat: readonly number[], nodes: readonly string[]): Record<string, Record<string, number>> {
   const out: Record<string, Record<string, number>> = {}
-  for (let j = 0; j + 1 < flat.length; j += 2) out[nodes[flat[j]]] = unpackStrengths(flat[j + 1])
+  for (let j = 0; j + 1 < flat.length; j += 2) out[nodes[flat[j]]] = unpackStrengthsShared(flat[j + 1])
+  return out
+}
+
+function mapIndexes(idxs: readonly number[], table: readonly string[]): string[] {
+  const len = idxs.length
+  if (len === 0) return []
+  const out = new Array<string>(len)
+  for (let j = 0; j < len; j++) out[j] = table[idxs[j]]
   return out
 }
 
 /** One parsed chunk -> its rows, in file order. */
 export function decodeDocsChunk(w: DocsChunkWire): DocRow[] {
   const { tables, cols } = w
-  const at = (table: readonly string[], i: number | null) => (i === null ? null : table[i])
+  const tTy = tables.ty
+  const tDk = tables.dk
+  const tCh = tables.ch
+  const tOrg = tables.org
+  const tNode = tables.node
+  const cId = cols.id
+  const cT = cols.t
+  const cA = cols.a
+  const cAn = cols.an
+  const cD = cols.d
+  const cTy = cols.ty
+  const cDk = cols.dk
+  const cCh = cols.ch
+  const cOc = cols.oc
+  const cOa = cols.oa
+  const cR = cols.r
+  const cV = cols.v
+  const cFl = cols.fl
+
   const rows: DocRow[] = new Array(w.n)
   for (let i = 0; i < w.n; i++) {
+    const tyIdx = cTy[i]
+    const dkIdx = cDk[i]
+    const chIdx = cCh[i]
+    const rFlat = cR[i]
+    const vFlat = cV[i]
     const row: DocRow = {
-      id: cols.id[i],
-      t: cols.t[i],
-      a: cols.a[i],
-      an: cols.an[i],
-      d: cols.d[i],
-      ty: at(tables.ty, cols.ty[i]),
-      dk: at(tables.dk, cols.dk[i]),
-      ch: at(tables.ch, cols.ch[i]),
-      oc: cols.oc[i].map((j) => tables.org[j]),
-      oa: cols.oa[i].map((j) => tables.org[j]),
-      r: unpackMap(cols.r[i], tables.node),
-      fl: cols.fl[i],
+      id: cId[i],
+      t: cT[i],
+      a: cA[i],
+      an: cAn[i],
+      d: cD[i],
+      ty: tyIdx === null ? null : tTy[tyIdx],
+      dk: dkIdx === null ? null : tDk[dkIdx],
+      ch: chIdx === null ? null : tCh[chIdx],
+      oc: mapIndexes(cOc[i], tOrg),
+      oa: mapIndexes(cOa[i], tOrg),
+      r: rFlat.length === 0 ? {} : unpackMap(rFlat, tNode),
+      fl: cFl[i],
     }
-    if (cols.v[i].length > 0) row.v = unpackMap(cols.v[i], tables.node)
+    if (vFlat.length > 0) row.v = unpackMap(vFlat, tNode)
     rows[i] = row
   }
   return rows

@@ -71,8 +71,8 @@ export function Sampler({
     <section className="vsampler">
       <h2>Random documents</h2>
       <p className="muted vnote">
-        Draws documents at random, without replacement, from every document that matches the choices
-        below. The draw is in the address, so it reproduces: copy the address bar, or the link below.
+        Sample random matching documents without replacement to inspect the raw annotations yourself. The
+        seed is saved in the URL so you can share the exact sample.
       </p>
 
       <div className="filters">
@@ -179,7 +179,7 @@ export function Sampler({
             vocab={vocab}
             orgName={orgName}
             height="capped"
-            empty="No document matches these choices. Loosen one — the count above is exact, not a draw."
+            empty="No documents match these filters."
           />
         </>
       )}

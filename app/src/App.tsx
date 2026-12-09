@@ -20,12 +20,14 @@ import { loadCore, loadDocs, loadVerify } from './api'
 import type { Core, Docs, Verify } from './contracts'
 import type { Route } from './useHash'
 import { parseRoute, routeNeeds, useHash } from './useHash'
+import type { YearRange } from './yearFilter'
 
 export default function App() {
   const [core, setCore] = useState<Core | null>(null)
   const [docs, setDocs] = useState<Docs | null>(null)
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null)
   const [verify, setVerify] = useState<Verify | null>(null)
+  const [yearRange, setYearRange] = useState<YearRange | null>(null)
   const [error, setError] = useState<string | null>(null)
   const hash = useHash()
   const route = parseRoute(hash)
@@ -54,7 +56,15 @@ export default function App() {
         ) : !core ? (
           <div className="loading">Loading…</div>
         ) : (
-          <RouteView core={core} docs={docs} progress={progress} verify={verify} route={route} />
+          <RouteView
+            core={core}
+            docs={docs}
+            progress={progress}
+            verify={verify}
+            route={route}
+            yearRange={yearRange}
+            onYearRangeChange={setYearRange}
+          />
         )}
       </main>
       {core ? (
@@ -111,26 +121,30 @@ function RouteView({
   progress,
   verify,
   route,
+  yearRange,
+  onYearRangeChange,
 }: {
   core: Core
   docs: Docs | null
   progress: { loaded: number; total: number } | null
   verify: Verify | null
   route: Route
+  yearRange: YearRange | null
+  onYearRangeChange: (next: YearRange) => void
 }) {
   // The gate: a route that needs the document rows or verify.json renders a loading note until they
   // arrive, so every page below can take a non-null value and stop re-checking. The casts below are
   // that guarantee restated for the typechecker, which cannot see through `routeNeeds`.
   const needs = routeNeeds(route)
   if (needs.docs && !docs) return <LoadingDocs progress={progress} />
-  if (needs.verify && !verify) return <div className="loading">Loading the spot-check data…</div>
+  if (needs.verify && !verify) return <div className="loading">Loading data quality…</div>
   const rows = docs as Docs
 
   switch (route.view) {
     case 'matrix':
-      return <MatrixPage core={core} docs={rows} />
+      return <MatrixPage core={core} docs={rows} yearRange={yearRange} onYearRangeChange={onYearRangeChange} />
     case 'docs':
-      return <DocsPage core={core} docs={rows} />
+      return <DocsPage core={core} docs={rows} yearRange={yearRange} onYearRangeChange={onYearRangeChange} />
     case 'doc':
       return <DocPage core={core} id={route.id} />
     case 'model':
@@ -142,12 +156,12 @@ function RouteView({
     case 'verify':
       return <VerifyPage core={core} verify={verify as Verify} />
     case 'techniques':
-      return <TechniquesPage core={core} docs={rows} />
+      return <TechniquesPage core={core} docs={rows} yearRange={yearRange} onYearRangeChange={onYearRangeChange} />
     case 'notfound':
       return (
         <NotFound
           what={`There is no page at “${route.hash}”.`}
-          detail="The explorer has the Models view (#/), the Techniques view (#/techniques), the Documents list (#/docs), document pages (#/doc/…), model pages (#/model/…), organisation pages (#/org/…), author pages (#/person/…) and the Spot-check page (#/verify)."
+          detail="The explorer has Models (#/), Techniques (#/techniques), Documents (#/docs), document pages (#/doc/…), model pages (#/model/…), organisation pages (#/org/…), author pages (#/person/…), and Data quality (#/verify)."
           back={{ href: '#/', label: 'Models' }}
         />
       )

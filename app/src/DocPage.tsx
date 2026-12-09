@@ -567,19 +567,19 @@ function AnnotationSection({ roles, flags }: { roles: RolesDetail; flags: readon
       <h2>Annotation</h2>
       <div className="provgrid">
         <div>
-          <b>annotator</b> {roles.annotator ?? '—'} · <b>provenance</b> {roles.provenance}
+          <b>Annotator</b> {roles.annotator ?? '—'} · <b>Provenance</b> {roles.provenance}
         </div>
         <div>
-          <b>status</b> {roles.status}
+          <b>Status</b> {roles.status}
           {roles.doc_kind ? (
             <>
               {' '}
-              · <b>document kind</b> {roles.doc_kind}
+              · <b>Document kind</b> {roles.doc_kind}
             </>
           ) : null}
         </div>
         <div>
-          <b>flags</b>{' '}
+          <b>Flags</b>{' '}
           {flags.length === 0 ? (
             <span className="muted">none</span>
           ) : (

@@ -15,16 +15,18 @@ import {
   AuthorBucketSchema,
   CoreSchema,
   DocBucketSchema,
-  DocsChunkWireSchema,
   VerifySchema,
   decodeDocsChunk,
+  parseDocsChunkWire,
 } from './contracts'
 import type { AuthorBucket, Core, DocBucket, DocDetail, DocRow, Verify } from './contracts'
 import { bucketOf } from './shard'
 
 const DATA_BASE = `${import.meta.env.BASE_URL}data/`
+const SHARDS_KEY = 'tss-docs-shards'
 
 export type DataErrorKind = 'not-found' | 'network' | 'shape'
+export type Validator<T> = (raw: unknown) => { ok: true; data: T } | { ok: false; error: string }
 
 export class DataError extends Error {
   constructor(
@@ -55,12 +57,56 @@ function looksLikeHtml(contentType: string | null, body: string): boolean {
   return /^\s*(<!doctype html|<html)/i.test(body)
 }
 
-/** Fetch one JSON file and parse it with `schema`. A shape drift throws DataError with the zod
- *  message rather than surfacing later as a missing field. */
-export async function getData<T>(path: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
-  let res: Response
+// Raw responses prefetched at boot before `core.json` resolves (consumed once by `fetchJson`).
+const prefetched = new Map<string, Promise<Response>>()
+
+/** Start fetching a data file early so a subsequent `getData`/`getValidatedData` reuses the in-flight
+ *  network request without waiting for an earlier waterfall step. */
+export function prefetchData(path: string): void {
+  if (prefetched.has(path)) return
+  const p = fetch(`${DATA_BASE}${path}`)
+  p.catch(() => {})
+  prefetched.set(path, p)
+}
+
+/** Drop any unconsumed prefetches under a path prefix (e.g. if `core.shards.docs` shrank). */
+export function clearPrefetches(prefix?: string): void {
+  if (!prefix) {
+    prefetched.clear()
+    return
+  }
+  for (const k of prefetched.keys()) if (k.startsWith(prefix)) prefetched.delete(k)
+}
+
+/** Known docs shard count for boot prefetching: build-time constant when data was bundled at build
+ *  time, else last observed count in localStorage, else 1 (chunk 0 always exists). */
+export function knownDocsShards(): number {
+  const fromBuild = Number.parseInt(String(import.meta.env.VITE_DOCS_SHARDS ?? '0'), 10)
+  if (Number.isSafeInteger(fromBuild) && fromBuild > 0) return fromBuild
   try {
-    res = await fetch(`${DATA_BASE}${path}`)
+    const stored = Number.parseInt(window.localStorage.getItem(SHARDS_KEY) ?? '', 10)
+    if (Number.isSafeInteger(stored) && stored > 0) return stored
+  } catch {
+    // storage unavailable
+  }
+  return 1
+}
+
+function rememberDocsShards(n: number): void {
+  try {
+    window.localStorage.setItem(SHARDS_KEY, String(n))
+  } catch {
+    // storage unavailable
+  }
+}
+
+async function fetchJson(path: string, init?: RequestInit): Promise<unknown> {
+  let res: Response
+  const usePrefetch = !init && prefetched.has(path)
+  const pending = usePrefetch ? prefetched.get(path) : undefined
+  if (usePrefetch) prefetched.delete(path)
+  try {
+    res = await (pending ?? (init ? fetch(`${DATA_BASE}${path}`, init) : fetch(`${DATA_BASE}${path}`)))
   } catch (e) {
     throw new DataError(path, `fetch failed (${String(e)})`, 'network')
   }
@@ -72,12 +118,31 @@ export async function getData<T>(path: string, schema: z.ZodType<T, z.ZodTypeDef
     // 200 + HTML on a data path means the SPA fallback answered: the file does not exist.
     throw new DataError(path, 'no such file (server returned the SPA shell)', 'not-found')
   }
-  let body: unknown
   try {
-    body = JSON.parse(text)
+    return JSON.parse(text)
   } catch (e) {
     throw new DataError(path, `not JSON (${String(e)})`, 'shape')
   }
+}
+
+/** Fetch one JSON file and validate it with a strict boundary validator. */
+export async function getValidatedData<T>(path: string, validate: Validator<T>, init?: RequestInit): Promise<T> {
+  const body = await fetchJson(path, init)
+  const parsed = validate(body)
+  if (!parsed.ok) {
+    throw new DataError(path, parsed.error, 'shape')
+  }
+  return parsed.data
+}
+
+/** Fetch one JSON file and parse it with `schema`. A shape drift throws DataError with the zod
+ *  message rather than surfacing later as a missing field. */
+export async function getData<T>(
+  path: string,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  init?: RequestInit,
+): Promise<T> {
+  const body = await fetchJson(path, init)
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
     throw new DataError(path, parsed.error.issues.slice(0, 3).map(fmt).join('; '), 'shape')
@@ -122,10 +187,30 @@ function cachedIn<T>(cache: Map<string, Promise<T>>, key: string, load: () => Pr
 
 export function loadCore(): Promise<Core> {
   if (!corePromise) {
-    corePromise = evictOnReject(getData('core.json', CoreSchema), () => {
-      corePromise = null
-    })
+    corePromise = evictOnReject(
+      getData('core.json', CoreSchema).then((c) => {
+        rememberDocsShards(c.shards.docs)
+        return c
+      }),
+      () => {
+        corePromise = null
+      },
+    )
   }
+  return corePromise
+}
+
+/** Force-reload `core.json` bypassing HTTP cache (used only if a cross-release cache mismatch occurs). */
+export function reloadCore(): Promise<Core> {
+  corePromise = evictOnReject(
+    getData('core.json', CoreSchema, { cache: 'reload' }).then((c) => {
+      rememberDocsShards(c.shards.docs)
+      return c
+    }),
+    () => {
+      corePromise = null
+    },
+  )
   return corePromise
 }
 
@@ -142,15 +227,15 @@ export function loadDocs(onProgress?: Progress): Promise<DocRow[]> {
     const progress = { loaded: 0, total: 0, listeners: new Set<Progress>(onProgress ? [onProgress] : []) }
     docsProgress = progress
     const tell = () => progress.listeners.forEach((f) => f(progress.loaded, progress.total))
-    const load = async (): Promise<DocRow[]> => {
-      const core = await loadCore()
+    const fetchAll = async (core: Core, init?: RequestInit): Promise<DocRow[]> => {
       const total = core.shards.docs
+      progress.loaded = 0
       progress.total = total
       tell()
       const chunks = await Promise.all(
         Array.from({ length: total }, async (_, k) => {
           const path = `docs/${k}.json`
-          const wire = await getData(path, DocsChunkWireSchema)
+          const wire = await getValidatedData(path, parseDocsChunkWire, init)
           if (wire.chunk !== k || wire.chunks !== total) {
             throw new DataError(path, `chunk ${wire.chunk} of ${wire.chunks}, expected ${k} of ${total}`, 'shape')
           }
@@ -159,11 +244,27 @@ export function loadDocs(onProgress?: Progress): Promise<DocRow[]> {
           return decodeDocsChunk(wire)
         }),
       )
+      clearPrefetches('docs/')
       const rows = chunks.flat()
       if (rows.length !== core.counts.docs) {
         throw new DataError('docs/', `${rows.length} rows, core.json counts ${core.counts.docs}`, 'shape')
       }
       return rows
+    }
+    const load = async (): Promise<DocRow[]> => {
+      const core = await loadCore()
+      try {
+        return await fetchAll(core)
+      } catch (err) {
+        // Cross-release HTTP cache skew (e.g. cached core.json from last week + fresh docs chunks):
+        // retry once bypassing the browser cache before surfacing the error.
+        if (err instanceof DataError && err.kind === 'shape' && /expected \d+ of|rows, core\.json/.test(err.message)) {
+          clearPrefetches('docs/')
+          const freshCore = await reloadCore()
+          return await fetchAll(freshCore, { cache: 'reload' })
+        }
+        throw err
+      }
     }
     const p = load()
     p.then(
@@ -219,4 +320,5 @@ export function resetDataCache(): void {
   verifyPromise = null
   docBuckets.clear()
   authorBuckets.clear()
+  prefetched.clear()
 }

@@ -79,13 +79,13 @@ export function Timeline({ model }: { model: TimelineModel }) {
 
           <rect x={L} y={yearTop} width={plotW} height={YEAR_BAND} className="tlyearband" />
           <text x={L - 8} y={dotTop + 12} className="tlband" textAnchor="end">
-            docs
+            Docs
           </text>
           <text x={L - 8} y={yearTop + 20} className="tlband" textAnchor="end">
-            year-only
+            Year-only
           </text>
           <text x={L - 8} y={markTop + 14} className="tlband" textAnchor="end">
-            lifecycle
+            Lifecycle
           </text>
 
           {dayDots.map((d) => (

@@ -22,6 +22,7 @@ import {
   loadDoc,
   loadDocs,
   loadVerify,
+  prefetchData,
   resetDataCache,
 } from '../src/api'
 import { CoreSchema, DocBucketSchema, DocsChunkWireSchema, decodeDocsChunk } from '../src/contracts'
@@ -227,6 +228,28 @@ describe('loadDocs', () => {
     const err = await loadDocs().catch((e) => e)
     expect(err.kind).toBe('shape')
     expect(String(err)).toContain('rows')
+  })
+
+  it('reuses prefetched chunk responses without fetching them twice', async () => {
+    const { paths } = serveFixture()
+    prefetchData('docs/0.json')
+    const rows = await loadDocs()
+    expect(rows).toEqual(expected)
+    expect(paths.filter((p) => p === 'docs/0.json')).toHaveLength(1)
+  })
+
+  it('recovers once from a cross-release cache mismatch between core.json and docs chunks', async () => {
+    let coreCalls = 0
+    const staleCore = { ...core, counts: { ...core.counts, docs: core.counts.docs + 1 } }
+    serveFixture({
+      'core.json': () => {
+        coreCalls += 1
+        return respond(JSON.stringify(coreCalls === 1 ? staleCore : core))
+      },
+    })
+    const rows = await loadDocs()
+    expect(rows).toEqual(expected)
+    expect(coreCalls).toBe(2)
   })
 })
 

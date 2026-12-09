@@ -1,4 +1,4 @@
-/* Styles for VerifyPage.tsx + Sampler.tsx (the spot-check page). One CSS file per page (styles.css
+/* Styles for VerifyPage.tsx + SamplerPanel.tsx (the Data quality page). One CSS file per page (styles.css
    stays the shared shell). Colours come from the tokens; nothing here invents a hue. Tables use the
    shared grid-table look (`.vtable` in styles.css) inside focusable `.scrollx` regions, so a wide
    table scrolls inside its box on a phone. */
@@ -12,7 +12,7 @@
 .vtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; margin: 6px 0 12px; }
 .vtile { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 9px 12px; }
 .vtnum { font-size: 22px; font-weight: 700; color: var(--heading); font-variant-numeric: tabular-nums; line-height: 1.15; }
-.vtlabel { font-family: var(--font-mono); font-size: var(--fs-caps); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.vtlabel { font-size: 12.5px; font-weight: 600; color: var(--heading); margin-top: 2px; }
 .vtnote { font-size: var(--fs-label); color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
 
 /* ── tables ─────────────────────────────────────────────────────────────────────────────────── */

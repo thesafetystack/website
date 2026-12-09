@@ -42,6 +42,9 @@ import { ROLES, ROLE_GLOSS, STRENGTH_GLOSS, STRENGTH_LABEL, cellStyle, paintDens
 import type { Aggregate } from './rollup'
 import { COUNTING_RULE } from './rollup'
 import { buildVocabIndex, nodeLabel } from './vocab'
+import { YearFilterControl } from './YearFilterControl'
+import type { YearRange } from './yearFilter'
+import { clampYearRange, filterByYear, formatYearRange, isYearFiltered, yearBounds } from './yearFilter'
 import './matrix.css'
 
 const AXES: { key: ColumnAxis; label: string; intro: string; note: string }[] = [
@@ -68,22 +71,48 @@ const AXES: { key: ColumnAxis; label: string; intro: string; note: string }[] = 
   },
 ]
 
-export function MatrixPage({ core, docs }: { core: Core; docs: Docs }) {
+export function MatrixPage({
+  core,
+  docs,
+  yearRange,
+  onYearRangeChange,
+}: {
+  core: Core
+  docs: Docs
+  yearRange?: YearRange | null
+  onYearRangeChange?: (next: YearRange) => void
+}) {
   useDocumentTitle('Models')
   const [axis, setAxis] = useState<ColumnAxis>('roles')
   const [lens, setLens] = useState<LensKey>('docs')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  const [localYear, setLocalYear] = useState<YearRange | null>(null)
   const [sel, openCell, closeCell] = useDrawerHistory<{ row: string; col: string }>()
 
+  const bounds = useMemo(() => yearBounds(docs), [docs])
+  const activeYear = yearRange !== undefined ? yearRange : localYear
+  const setYear = (next: YearRange) => {
+    if (onYearRangeChange) onYearRangeChange(next)
+    else setLocalYear(next)
+    closeCell()
+  }
+  const filteredDocs = useMemo(() => filterByYear(docs, activeYear, bounds), [docs, activeYear, bounds])
+  const yearActive = bounds !== null && activeYear !== null && isYearFiltered(clampYearRange(activeYear, bounds), bounds)
+  const yearLabel = bounds !== null && activeYear !== null ? formatYearRange(clampYearRange(activeYear, bounds)) : ''
+
   const vocab = useMemo(() => buildVocabIndex(core), [core])
-  const stats = useMemo(() => nodeStats(docs, vocab), [docs, vocab])
-  const drift = useMemo(() => unknownNodes(docs, vocab), [docs, vocab])
+  const stats = useMemo(() => nodeStats(filteredDocs, vocab), [filteredDocs, vocab])
+  const drift = useMemo(() => unknownNodes(filteredDocs, vocab), [filteredDocs, vocab])
 
   const rows = useMemo(() => buildRows(vocab, stats, expanded), [vocab, stats, expanded])
   const cols = useMemo(() => axisColumns(axis, core), [axis, core])
-  const agg = useMemo(() => buildAggregate(docs, vocab, axis, core), [docs, vocab, axis, core])
+  const agg = useMemo(() => buildAggregate(filteredDocs, vocab, axis, core), [filteredDocs, vocab, axis, core])
   const max = useMemo(() => cellMax(agg, rows), [agg, rows])
   const paint = useMemo(() => lensFor(lens, max), [lens, max])
+  const withModels = useMemo(
+    () => (yearActive ? filteredDocs.filter((d) => Object.keys(d.r).length > 0).length : core.counts.with_models),
+    [yearActive, filteredDocs, core.counts.with_models],
+  )
 
   const expandable = useMemo(() => expandableRows(vocab, stats), [vocab, stats])
   const allExpanded = expandable.size > 0 && expanded.size >= expandable.size
@@ -105,12 +134,12 @@ export function MatrixPage({ core, docs }: { core: Core; docs: Docs }) {
   return (
     <div className="matrixpage">
       <div className="mxhead">
-        <h1>
-          Models <span className="muted">models × {AXES.find((a) => a.key === axis)?.label}</span>
+        <h1 className="sr-only">
+          Models — models × {AXES.find((a) => a.key === axis)?.label}
         </h1>
         <div className="ctrls ctrlbar">
           <span className="lbl" id="mx-axis">
-            columns
+            Columns
           </span>
           <span className="btngroup" role="group" aria-labelledby="mx-axis">
             {AXES.map((a) => (
@@ -129,7 +158,7 @@ export function MatrixPage({ core, docs }: { core: Core; docs: Docs }) {
             ))}
           </span>
           <span className="lbl" id="mx-lens">
-            lens
+            Lens
           </span>
           <span className="btngroup" role="group" aria-labelledby="mx-lens">
             {LENSES.map((l) => (
@@ -153,12 +182,14 @@ export function MatrixPage({ core, docs }: { core: Core; docs: Docs }) {
           >
             {allExpanded ? '▸ collapse all' : '▾ expand all'}
           </button>
+          <YearFilterControl bounds={bounds} range={activeYear} onChange={setYear} />
         </div>
         {/* At most two short sentences above the grid: what it shows and what the labels are. The
             counting rule and the caveats are in "How to read this", below the grid. */}
         <p className="vintro" id="mx-intro">
-          Each row is a model or a family of models, {AXES.find((a) => a.key === axis)?.intro}. The labels
-          are a language model’s readings of the documents and have not been individually verified.
+          Each row is a model or family, {AXES.find((a) => a.key === axis)?.intro}
+          {yearActive ? `, published ${yearLabel}` : ''}. Labels are LLM-generated and have not been
+          individually verified.
         </p>
         {drift.length > 0 ? (
           <div className="warn">
@@ -176,7 +207,7 @@ export function MatrixPage({ core, docs }: { core: Core; docs: Docs }) {
             <tr>
               <th className="mcorner" scope="col">
                 {/* The number after each row label is the row total, so the corner names it. */}
-                <span className="muted">model · documents in subtree</span>
+                <span className="muted">Model · documents in subtree</span>
               </th>
               {cols.map((c) => (
                 <th
@@ -212,12 +243,15 @@ export function MatrixPage({ core, docs }: { core: Core; docs: Docs }) {
           </tbody>
         </table>
         {rows.length === 0 ? (
-          <div className="emptynote muted">No catalogue model has a document in this export.</div>
+          <div className="emptynote muted">
+            {yearActive ? `No catalogue model has a document in ${yearLabel}.` : 'No catalogue model has a document in this export.'}
+          </div>
         ) : null}
       </div>
       <div className="fstat mxfoot">
-        {rows.length.toLocaleString()} rows · {cols.length} columns · {docs.length.toLocaleString()}{' '}
-        documents, {core.counts.with_models.toLocaleString()} of them with a model at strength 1 or more
+        {rows.length.toLocaleString()} {rows.length === 1 ? 'row' : 'rows'} · {cols.length}{' '}
+        {cols.length === 1 ? 'column' : 'columns'} · {filteredDocs.length.toLocaleString()} documents
+        {yearActive ? ` (${yearLabel})` : ''}, {withModels.toLocaleString()} with a model
       </div>
 
       <HowToRead extra={<RoleGlossary />}>
@@ -240,7 +274,7 @@ export function MatrixPage({ core, docs }: { core: Core; docs: Docs }) {
       {sel && selCell && selCell.docs > 0 ? (
         <MatrixDrawer
           core={core}
-          docs={docs}
+          docs={filteredDocs}
           axis={axis}
           cell={selCell}
           rowId={sel.row}

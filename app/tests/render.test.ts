@@ -63,38 +63,37 @@ const count = (html: string, needle: string | RegExp) =>
 // --- shell and furniture ------------------------------------------------------------------------------
 
 describe('page furniture', () => {
-  it('names the project, the tool and the prototype status, with landmark navigation', () => {
+  it('names the project and renders the four-part segmented explorer navigation', () => {
     const html = render(createElement(SiteHeader, { route: { view: 'docs' } }))
     expect(html).toContain('<header')
     expect(html).toContain('href="https://thesafetystack.ai/"')
     expect(html).toContain('The Safety Stack')
     expect(html).toContain('>Dataset explorer</a>')
     expect(html).not.toContain('Model explorer')
-    expect(html).toContain('prototype')
-    expect(html).toMatch(/<nav class="xnav" aria-label="Explorer views">.*Models.*Techniques.*Documents.*Spot-check.*<\/nav>/)
+    expect(html).toMatch(/<nav class="xnav" aria-label="Explorer views">.*Models.*Techniques.*Documents.*Data quality.*<\/nav>/)
     expect(html).not.toMatch(/>Matrix</)
     expect(html).not.toContain('>Docs<')
+    expect(html).not.toContain('Spot-check')
     expect(html).toContain('aria-current="page"')
   })
 
-  it('carries the website ribbon: its pages, the data menu with this explorer marked, the theme and menu buttons', () => {
+  it('carries the updated website ribbon with top-level tools, Data & code menu, theme and mobile menu', () => {
     const html = render(createElement(SiteHeader, { route: { view: 'matrix' } }))
     expect(count(html, '<header')).toBe(1)
     expect(html).toContain('<nav class="site-nav-wide" aria-label="Primary">')
-    for (const page of ['why.html', 'stack.html', 'team.html'])
+    for (const page of ['stack', 'why', 'team'])
       expect(html).toContain(`href="https://thesafetystack.ai/${page}"`)
-    expect(html).toMatch(/<button type="button" aria-expanded="false">Use the data/)
-    // The explorer's own entry points here, marked current, in both the dropdown and the phone panel.
-    expect(count(html, /href="#\/" class="site-nav-self" aria-current="true"[^>]*>Dataset explorer</g)).toBe(2)
+    expect(html).toMatch(/<button type="button" aria-expanded="false">Data &amp; code/)
+    // Dataset explorer is top-level and marked current in both the desktop ribbon and mobile menu.
+    expect(count(html, /href="#\/"[^>]*aria-current="page"[^>]*>Dataset explorer</g)).toBe(2)
     expect(html).not.toContain('Model-by-technique')
     expect(html).not.toContain('workers.dev')
     expect(count(html, 'class="site-theme-btn" aria-label="Switch to dark mode"')).toBe(2)
     expect(html).toContain('aria-controls="site-mobile-menu">Menu</button>')
-    // The explorer's own navigation marks the active view the site's way.
+    // The explorer's own segmented switcher marks the active view.
     expect(html).toMatch(/<nav class="xnav" aria-label="Explorer views"><a href="#\/" aria-current="page">Models<\/a>/)
-    // the second-level bar follows the ribbon inside the one banner landmark
-    expect(html).toMatch(/^<header class="site-header"><div class="site-ribbon">[^]*<\/div><div class="xbar"><div class="xbar-in"><p class="toolname">/)
-    expect(html).toContain('<span class="prototype">prototype</span>')
+    // the explorer bar follows the ribbon inside the one banner landmark
+    expect(html).toMatch(/^<header class="site-header"><div class="site-ribbon">[^]*<\/div><div class="xbar"><div class="xbar-in"><nav class="xnav"/)
   })
 
   it('states the data line from core.json, with its hooks', () => {
@@ -130,16 +129,17 @@ describe('page furniture', () => {
     expect(html).not.toMatch(/model explorer/i)
   })
 
-  it('says who labelled the documents, and links the quality section and the spot-check', () => {
+  it('says who labelled the documents, and links the quality section and Data quality page', () => {
     const html = render(createElement(LabelsNote, { core }))
     expect(html).toContain('gpt-6-luna')
-    expect(html).toContain('stand-in annotations by another model')
+    expect(html).toContain('fallback model')
     expect(html).toContain('not whether it is true')
     expect(html).toContain(`href="${qualitySectionUrl(core)}"`)
     expect(qualitySectionUrl(core)).toBe(
       'https://huggingface.co/datasets/thesafetystack/the-safety-stack/blob/release-2026-11-22/README.md#annotation-quality',
     )
     expect(html).toContain('href="#/verify"')
+    expect(html).toContain('Data quality')
   })
 
   it('opens the footer with the provenance lines: the data line on every view, the techniques line where technique data is shown', () => {
@@ -152,7 +152,7 @@ describe('page furniture', () => {
     // given directly here, where effects do not run)
     const t = { taxonomy: { version: '1.1.0' }, grouping: { version: '0.2.0-draft', status: 'draft' } } as never
     const html = render(createElement(SiteFooter, { core, route: { view: 'techniques' }, techniques: t }))
-    expect(html).toMatch(/<div class="xprov"><p class="dataline"[^>]*>[^]*?<\/p><p class="dataline tdataline" data-techniques-version="1.1.0" data-grouping-version="0.2.0-draft">Techniques taxonomy 1.1.0 · technique grouping 0.2.0-draft \(draft; not reviewed by a person\)<\/p><\/div>/)
+    expect(html).toMatch(/<div class="xprov"><p class="dataline"[^>]*>[^]*?<\/p><p class="dataline tdataline" data-techniques-version="1.1.0" data-grouping-version="0.2.0-draft">Techniques taxonomy 1.1.0 · technique grouping 0.2.0-draft \(draft; not yet human-reviewed\)<\/p><\/div>/)
     expect(showsTechniques({ view: 'techniques' })).toBe(true)
     expect(showsTechniques({ view: 'doc', id: 'x' })).toBe(true)
     expect(showsTechniques({ view: 'matrix' })).toBe(false)
@@ -309,8 +309,9 @@ describe('matrix page', () => {
     expect(count(html, '<h1')).toBe(1)
   })
 
-  it('is headed “Models”, with the axis subtitle', () => {
-    expect(html).toContain('<h1>Models <span class="muted">models × roles</span></h1>')
+  it('has a screen-reader “Models” heading with the axis subtitle and inline year filter', () => {
+    expect(html).toContain('<h1 class="sr-only">Models — models × roles</h1>')
+    expect(html).toContain('data-year-filter=""')
   })
 
   it('makes every painted cell a button, coloured for both schemes through custom properties', () => {

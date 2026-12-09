@@ -682,20 +682,31 @@ export type RolesMap = Readonly<Record<string, number>>
 /** Codes already reported by `expandCodes`, so a drifted export warns once rather than once per
  *  cell per render. Module-level and never cleared — the set of codes is bounded by the rubric. */
 const warnedCodes = new Set<string>()
+const frozenExpandedCache = new WeakMap<object, RolesMap>()
 
 /** The document rows key roles by two-letter code (contracts.ts decodes the packed chunks into
  *  `{code: strength}` maps); every consumer works in full role names. Unknown codes are dropped
  *  rather than guessed at — but reported: an unknown code means export.py's role axis moved and
  *  this app's did not, and a verification tool is the last place that should swallow schema drift. */
 export function expandCodes(packed: Readonly<Record<string, number>>): RolesMap {
+  const hit = frozenExpandedCache.get(packed)
+  if (hit) return hit
   const out: Record<string, number> = {}
-  for (const [code, strength] of Object.entries(packed)) {
+  let hadUnknown = false
+  for (const code in packed) {
     const role = ROLE_BY_CODE[code]
-    if (role) out[role] = strength
-    else if (!warnedCodes.has(code)) {
-      warnedCodes.add(code)
-      console.warn(`palette: the document rows carry role code "${code}", which this build does not know`)
+    if (role) out[role] = packed[code]
+    else {
+      hadUnknown = true
+      if (!warnedCodes.has(code)) {
+        warnedCodes.add(code)
+        console.warn(`palette: the document rows carry role code "${code}", which this build does not know`)
+      }
     }
+  }
+  if (!hadUnknown && Object.isFrozen(packed)) {
+    Object.freeze(out)
+    frozenExpandedCache.set(packed, out)
   }
   return out
 }
@@ -709,7 +720,8 @@ export function resetCodeWarnings(): void {
  *  Precedence is by role rank alone — strength does not reorder, it only shades. */
 export function rolePrecedence(roles: RolesMap): Role | null {
   let best: Role | null = null
-  for (const [key, strength] of Object.entries(roles)) {
+  for (const key in roles) {
+    const strength = roles[key]
     if (!isRole(key) || strength <= 0) continue
     if (best === null || RANK[key] < RANK[best]) best = key
   }
@@ -726,6 +738,9 @@ export function sortRoles(roles: RolesMap): Role[] {
 /** Largest strength in a roles map (0 if none) — the doc-page table sort key. */
 export function maxStrength(roles: RolesMap): number {
   let m = 0
-  for (const [key, s] of Object.entries(roles)) if (isRole(key) && s > m) m = s
+  for (const key in roles) {
+    const s = roles[key]
+    if (isRole(key) && s > m) m = s
+  }
   return m
 }

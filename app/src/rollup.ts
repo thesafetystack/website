@@ -40,7 +40,8 @@ export interface FoldOpts {
  *  that combines role maps has to agree on this: a subtree rollup that summed, or that let a
  *  later weaker row overwrite a stronger one, would report a different corpus. */
 export function mergeMax(a: Record<string, number>, b: RolesMap): void {
-  for (const [role, strength] of Object.entries(b)) {
+  for (const role in b) {
+    const strength = b[role]
     if (strength > (a[role] ?? 0)) a[role] = strength
   }
 }
@@ -52,8 +53,18 @@ export function mergeMax(a: Record<string, number>, b: RolesMap): void {
  *  organisation page's membership test, the row list and the sampler all ask the question, and a
  *  surface that read `oc` or `oa` alone would silently show one basis only. */
 export function docOrgs(row: DocRow): string[] {
+  const oc = row.oc
+  const oa = row.oa
+  if (oc.length === 0 && oa.length === 0) return []
   const out: string[] = []
-  for (const org of [...row.oc, ...row.oa]) if (!out.includes(org)) out.push(org)
+  for (let i = 0; i < oc.length; i++) {
+    const org = oc[i]
+    if (!out.includes(org)) out.push(org)
+  }
+  for (let i = 0; i < oa.length; i++) {
+    const org = oa[i]
+    if (!out.includes(org)) out.push(org)
+  }
   return out
 }
 
@@ -164,14 +175,37 @@ export function orgColumnResolver(core: Pick<Core, 'orgs' | 'org_columns'>): (ro
     return key
   }
 
+  const noneResult = none !== null ? [none] : []
+  const singleMemo = new Map<string, string[]>()
+  const single = (key: string): string[] => {
+    let arr = singleMemo.get(key)
+    if (!arr) {
+      arr = [key]
+      singleMemo.set(key, arr)
+    }
+    return arr
+  }
+
   return (row) => {
-    const orgs = docOrgs(row)
+    const oc = row.oc
+    const oa = row.oa
+    const total = oc.length + oa.length
+    if (total === 0) return noneResult
+    if (total === 1) {
+      const key = columnOf(oc.length === 1 ? oc[0] : oa[0])
+      return key !== null ? single(key) : []
+    }
     const keys = new Set<string>()
-    for (const org of orgs) {
-      const key = columnOf(org)
+    for (let i = 0; i < oc.length; i++) {
+      const key = columnOf(oc[i])
       if (key !== null) keys.add(key)
     }
-    if (orgs.length === 0 && none !== null) keys.add(none)
+    for (let i = 0; i < oa.length; i++) {
+      const key = columnOf(oa[i])
+      if (key !== null) keys.add(key)
+    }
+    if (keys.size === 0) return []
+    if (keys.size === 1) return single(keys.values().next().value as string)
     return [...keys].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
   }
 }
@@ -198,21 +232,37 @@ export function docNodeRoles(row: DocRow, opts: FoldOpts = {}): ReadonlyMap<stri
   return out
 }
 
+const EMPTY_NODE_ROLES: ReadonlyMap<string, RolesMap> = new Map()
+
 function computeNodeRoles(row: DocRow, opts: FoldOpts): ReadonlyMap<string, RolesMap> {
-  const out = new Map<string, Record<string, number>>()
-  for (const [node, packed] of Object.entries(row.r)) {
-    const roles: Record<string, number> = { ...expandCodes(packed) }
-    out.set(node, roles)
+  const hasV = Boolean(opts.includeVariants && row.v)
+  let out: Map<string, RolesMap> | null = null
+  for (const node in row.r) {
+    if (!out) out = new Map()
+    out.set(node, expandCodes(row.r[node]))
   }
-  if (opts.includeVariants && row.v) {
-    for (const [node, packed] of Object.entries(row.v)) {
-      const expanded = expandCodes(packed)
-      const existing = out.get(node)
-      if (existing) mergeMax(existing, expanded)
-      else out.set(node, { ...expanded })
+  if (!hasV) return out ?? EMPTY_NODE_ROLES
+  const v = row.v!
+  let cloned: Set<string> | null = null
+  for (const node in v) {
+    if (!out) out = new Map()
+    const expanded = expandCodes(v[node])
+    const existing = out.get(node)
+    if (existing) {
+      if (cloned?.has(node)) {
+        mergeMax(existing as Record<string, number>, expanded)
+      } else {
+        const copy: Record<string, number> = { ...existing }
+        mergeMax(copy, expanded)
+        out.set(node, copy)
+        if (!cloned) cloned = new Set()
+        cloned.add(node)
+      }
+    } else {
+      out.set(node, expanded)
     }
   }
-  return out as Map<string, RolesMap>
+  return out ?? EMPTY_NODE_ROLES
 }
 
 export interface TouchOpts extends FoldOpts {
@@ -238,8 +288,8 @@ function touches(doc: DocRow, nodes: ReadonlySet<string>, opts: TouchOpts): bool
       if ((nodeRoles[wantRole] ?? 0) >= Math.max(1, minStrength)) return true
       continue
     }
-    for (const [role, strength] of Object.entries(nodeRoles)) {
-      if (isRole(role) && strength >= minStrength) return true
+    for (const role in nodeRoles) {
+      if (isRole(role) && nodeRoles[role] >= minStrength) return true
     }
   }
   return false

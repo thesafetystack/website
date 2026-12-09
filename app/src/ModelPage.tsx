@@ -260,7 +260,7 @@ function Header({
       </h1>
       {node.gloss ? <p className="mgloss">{node.gloss}</p> : null}
       <div className="mfacts">
-        <Fact label="maker">
+        <Fact label="Maker">
           {makers.names.length === 0 ? (
             <span className="muted">not recorded</span>
           ) : (
@@ -278,29 +278,29 @@ function Header({
           )}
         </Fact>
         {node.lab ? (
-          <Fact label="lab">
+          <Fact label="Lab">
             <OrgLink core={core} id={node.lab} />
           </Fact>
         ) : null}
-        <Fact label="released">
+        <Fact label="Released">
           <LifecycleDate raw={node.released} />
         </Fact>
-        <Fact label="announced">
+        <Fact label="Announced">
           <LifecycleDate raw={node.announced} />
         </Fact>
         {firstRelease ? (
-          <Fact label="first release below">
+          <Fact label="First release below">
             {firstRelease.text} <span className="muted">({firstRelease.label})</span>
           </Fact>
         ) : null}
-        <Fact label="params">
+        <Fact label="Params">
           {node.params_total_m === null ? (
             <span className="muted">—</span>
           ) : (
             formatParams(node.params_total_m)
           )}
         </Fact>
-        <Fact label="subtree">
+        <Fact label="Subtree">
           {nodes.size.toLocaleString()} node{nodes.size === 1 ? '' : 's'}
         </Fact>
       </div>

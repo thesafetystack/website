@@ -168,7 +168,7 @@ describe('the shell in embedded mode', () => {
   })
   const render = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
 
-  it('leaves out the site ribbon and keeps the explorer bar', () => {
+  it('leaves out the site ribbon and keeps the segmented explorer bar', () => {
     initEmbed(`${BASE}?embed=1`)
     expect(isEmbedded()).toBe(true)
     const html = render(createElement(SiteHeader, { route: { view: 'matrix' } }))
@@ -176,8 +176,8 @@ describe('the shell in embedded mode', () => {
     expect(html).not.toContain('site-brand')
     expect(html).not.toContain('site-theme-btn')
     expect(html).not.toContain('Menu</button>')
-    expect(html).toContain('<div class="xbar"><div class="xbar-in"><p class="toolname"><a href="#/">Dataset explorer</a> <span class="prototype">prototype</span></p>')
-    expect(html).toMatch(/<nav class="xnav" aria-label="Explorer views"><a href="#\/" aria-current="page">Models<\/a><a href="#\/techniques">Techniques<\/a><a href="#\/docs">Documents<\/a><a href="#\/verify">Spot-check<\/a><\/nav>/)
+    expect(html).toContain('<div class="xbar"><div class="xbar-in">')
+    expect(html).toMatch(/<nav class="xnav" aria-label="Explorer views"><a href="#\/" aria-current="page">Models<\/a><a href="#\/techniques">Techniques<\/a><a href="#\/docs">Documents<\/a><a href="#\/verify">Data quality<\/a><\/nav>/)
     // the page footer keeps its provenance line in embedded mode
     expect(render(createElement(SiteFooter, { core, route: { view: 'notfound', hash: '#/x' } }))).toMatch(
       /<footer[^>]*><div class="xprov"><p class="dataline" data-release="release-2026-11-22"/,

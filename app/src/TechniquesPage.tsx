@@ -20,7 +20,7 @@
 import type { CSSProperties } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { DataError } from './api'
-import type { Core, Docs } from './contracts'
+import type { Core, DocRow, Docs } from './contracts'
 import { compact } from './matrix'
 import { HowToRead, LabelsNote, useDocumentTitle } from './PageFurniture'
 import { cellStyle, paintDensity } from './palette'
@@ -41,6 +41,9 @@ import { useDrawerHistory } from './useHash'
 import { useWindow } from './useWindow'
 import type { VocabIndex } from './vocab'
 import { buildVocabIndex } from './vocab'
+import { YearFilterControl } from './YearFilterControl'
+import type { YearRange } from './yearFilter'
+import { clampYearRange, filterAlignedByYear, formatYearRange, isYearFiltered, yearBounds } from './yearFilter'
 import './matrix.css'
 import './techniques.css'
 
@@ -48,7 +51,17 @@ import './techniques.css'
  *  title use it (the shared reading note above the matrix carries no empty-cell sentence here). */
 export const EMPTY_CELL_TEXT = 'no documents were found in this release'
 
-export function TechniquesPage({ core, docs }: { core: Core; docs: Docs }) {
+export function TechniquesPage({
+  core,
+  docs,
+  yearRange,
+  onYearRangeChange,
+}: {
+  core: Core
+  docs: Docs
+  yearRange?: YearRange | null
+  onYearRangeChange?: (next: YearRange) => void
+}) {
   useDocumentTitle('Techniques')
   const [data, setData] = useState<{ techniques: Techniques; rows: DocTechRows[] } | null>(null)
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null)
@@ -85,7 +98,16 @@ export function TechniquesPage({ core, docs }: { core: Core; docs: Docs }) {
       </div>
     )
   }
-  return <TechniquesView core={core} docs={docs} techniques={data.techniques} techRows={data.rows} />
+  return (
+    <TechniquesView
+      core={core}
+      docs={docs}
+      techniques={data.techniques}
+      techRows={data.rows}
+      yearRange={yearRange}
+      onYearRangeChange={onYearRangeChange}
+    />
+  )
 }
 
 /** The view proper, a function of loaded data (what the render tests call). */
@@ -95,13 +117,17 @@ export function TechniquesView({
   techniques,
   techRows,
   initial = {},
+  yearRange,
+  onYearRangeChange,
 }: {
   core: Core
   docs: Docs
   techniques: Techniques
   techRows: readonly DocTechRows[]
   /** starting state (the defaults are what a reader gets; tests render the other settings) */
-  initial?: { level?: TopLevel; set?: ColumnSet; rule?: Rule; expanded?: string[] }
+  initial?: { level?: TopLevel; set?: ColumnSet; rule?: Rule; expanded?: string[]; yearRange?: YearRange | null }
+  yearRange?: YearRange | null
+  onYearRangeChange?: (next: YearRange) => void
 }) {
   useDocumentTitle('Techniques')
   const [level, setLevel] = useState<TopLevel>(initial.level ?? 'groups')
@@ -109,14 +135,30 @@ export function TechniquesView({
   const [rule, setRule] = useState<Rule>(initial.rule ?? 'any')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(initial.expanded ?? []))
   const [info, setInfo] = useState<ReadonlySet<string>>(new Set())
+  const [localYear, setLocalYear] = useState<YearRange | null>(initial.yearRange ?? null)
   const [sel, openCell, closeCell] = useDrawerHistory<{ row: string; col: number }>()
+
+  const bounds = useMemo(() => yearBounds(docs), [docs])
+  const activeYear = yearRange !== undefined ? yearRange : localYear
+  const setYear = (next: YearRange) => {
+    if (onYearRangeChange) onYearRangeChange(next)
+    else setLocalYear(next)
+    closeCell()
+  }
+  const filtered = useMemo(
+    () => filterAlignedByYear(docs, techRows, activeYear, bounds),
+    [docs, techRows, activeYear, bounds],
+  )
+  const yearActive = bounds !== null && activeYear !== null && isYearFiltered(clampYearRange(activeYear, bounds), bounds)
+  const yearLabel = bounds !== null && activeYear !== null ? formatYearRange(clampYearRange(activeYear, bounds)) : ''
+  const emptyCellText = yearActive ? `no documents published ${yearLabel} were found in this release` : EMPTY_CELL_TEXT
 
   const vocab = useMemo(() => buildVocabIndex(core), [core])
   const tree = useMemo(() => buildTechTree(techniques), [techniques])
   const cols = useMemo(() => techColumns(techniques, set), [techniques, set])
   const fold = useMemo(
-    () => techFold(core, vocab, docs, techRows, techniques, set, rule),
-    [core, vocab, docs, techRows, techniques, set, rule],
+    () => techFold(core, vocab, filtered.docs, filtered.aligned, techniques, set, rule),
+    [core, vocab, filtered.docs, filtered.aligned, techniques, set, rule],
   )
   const rows = useMemo(() => visibleRows(tree, level, expanded, fold.rowTotal), [tree, level, expanded, fold])
   // The shading's top end leaves the three kind rows out: they are unions over a whole kind and would
@@ -148,12 +190,12 @@ export function TechniquesView({
   return (
     <div className="matrixpage techpage">
       <div className="mxhead">
-        <h1>
-          Techniques <span className="muted">technique {level} × {set === 'families' ? 'model families' : 'makers'}</span>
+        <h1 className="sr-only">
+          Techniques — technique {level} × {set === 'families' ? 'model families' : 'makers'}
         </h1>
         <div className="ctrls ctrlbar">
           <span className="lbl" id="tx-level">
-            rows
+            Rows
           </span>
           <span className="btngroup" role="group" aria-labelledby="tx-level">
             {levels.map((l) => (
@@ -169,7 +211,7 @@ export function TechniquesView({
             ))}
           </span>
           <span className="lbl" id="tx-cols">
-            columns
+            Columns
           </span>
           <span className="btngroup" role="group" aria-labelledby="tx-cols">
             {sets.map((s) => (
@@ -188,7 +230,7 @@ export function TechniquesView({
             ))}
           </span>
           <span className="lbl" id="tx-rule">
-            technique counts when
+            Counts
           </span>
           <span className="btngroup" role="group" aria-labelledby="tx-rule">
             {RULES.map((r) => (
@@ -207,16 +249,17 @@ export function TechniquesView({
               </button>
             ))}
           </span>
+          <YearFilterControl bounds={bounds} range={activeYear} onChange={setYear} />
         </div>
         {/* At most two short sentences above the grid; the counting rules and the caveats are in "How to
             read this", below it. */}
         <p className="vintro" id="tx-intro">
-          Each cell counts the documents in this release that discuss both a model of the column and a
-          technique of the row: they occur together in a document, which is not evidence that the technique
-          was applied to that model or deployed by its maker. The labels are a language model’s readings of
-          the documents and have not been individually verified.
+          Each cell counts documents that discuss both a model of the column and a technique of the row
+          {yearActive ? `, published ${yearLabel}` : ''} (co-occurrence only, not evidence that the technique
+          was applied to that model or deployed by its maker). Labels are LLM-generated and have not been
+          individually verified.
         </p>
-        <Legend max={max} />
+        <Legend max={max} emptyText={emptyCellText} />
       </div>
 
       <div className="mwrap">
@@ -231,7 +274,7 @@ export function TechniquesView({
           <thead>
             <tr>
               <th className="mcorner" scope="col">
-                <span className="muted">technique {level === 'groups' ? 'group' : 'family'} · documents</span>
+                <span className="muted">Technique {level === 'groups' ? 'group' : 'family'} · documents</span>
               </th>
               {cols.map((c, i) => (
                 <th key={c.key} scope="col" className="mch" title={c.title} data-col={c.key} data-total={fold.colTotals[i]}>
@@ -256,22 +299,24 @@ export function TechniquesView({
                 onInfo={() => toggleInfo(r.key)}
                 onPick={(col) => openCell({ row: r.key, col })}
                 selected={sel?.row === r.key ? sel.col : null}
+                emptyText={emptyCellText}
               />
             ))}
           </tbody>
         </table>
       </div>
       <div className="fstat mxfoot">
-        {fold.docsWithTechnique.toLocaleString('en')} documents carry a technique ({ruleDef.label.toLowerCase()}) ·{' '}
-        {rows.length} rows · {cols.length} columns
+        {fold.docsWithTechnique.toLocaleString('en')} documents with a technique ({ruleDef.label.toLowerCase()}
+        {yearActive ? `, ${yearLabel}` : ''}) · {rows.length} {rows.length === 1 ? 'row' : 'rows'} · {cols.length}{' '}
+        {cols.length === 1 ? 'column' : 'columns'}
       </div>
 
       <TechHowToRead core={core} techniques={techniques} />
 
       {sel && fold.get(sel.row, sel.col) > 0 ? (
         <TechDrawer
-          docs={docs}
-          techRows={techRows}
+          docs={filtered.docs}
+          techRows={filtered.aligned}
           tree={tree}
           techniques={techniques}
           vocab={vocab}
@@ -300,6 +345,7 @@ function TechRowView({
   onInfo,
   onPick,
   selected,
+  emptyText,
 }: {
   row: VisibleRow
   node: TechNode
@@ -312,6 +358,7 @@ function TechRowView({
   onInfo: () => void
   onPick: (col: number) => void
   selected: number | null
+  emptyText: string
 }) {
   const total = fold.rowTotal(node.key)
   const levelNoun = node.level === 'technique' ? 'technique' : node.level
@@ -373,14 +420,14 @@ function TechRowView({
               <td
                 key={c.key}
                 className="mc empty"
-                title={`${where}: ${EMPTY_CELL_TEXT}`}
+                title={`${where}: ${emptyText}`}
                 data-row={node.id}
                 data-row-level={node.level}
                 data-col={c.key}
                 data-count={0}
               >
                 <span className="tsr">
-                  {where}: {EMPTY_CELL_TEXT}
+                  {where}: {emptyText}
                 </span>
               </td>
             )
@@ -420,7 +467,7 @@ function TechRowView({
   )
 }
 
-function Legend({ max }: { max: number }) {
+function Legend({ max, emptyText }: { max: number; emptyText: string }) {
   const ticks = [1, 10, 100, 1000].filter((n) => n < max).concat(max > 0 ? [max] : [])
   return (
     <div className="mlegend">
@@ -430,7 +477,7 @@ function Legend({ max }: { max: number }) {
         </span>
       ))}
       <span className="leg">
-        <i className="mc empty tswatch" /> {EMPTY_CELL_TEXT}
+        <i className="mc empty tswatch" /> {emptyText}
       </span>
       <span className="leg muted">documents per cell, log-shaded</span>
     </div>
@@ -446,10 +493,10 @@ export function TechHowToRead({ core, techniques }: { core: Core; techniques: Te
     <HowToRead
       extra={
         <details className="mglossary tgloss">
-          <summary>The column rule in full, and what the grouping file says of itself</summary>
+          <summary>How columns and technique groups are defined</summary>
           <p>{techniques.model_columns.rule}</p>
           <p>
-            The grouping file: “{g.description}” Method: {g.method}.
+            Grouping notes: “{g.description}” Method: {g.method}.
           </p>
         </details>
       }
@@ -475,10 +522,10 @@ export function TechHowToRead({ core, techniques }: { core: Core; techniques: Te
       </li>
       <li>
         <b>Rows.</b> The rows are an editorial grouping of the project’s technique taxonomy (grouping{' '}
-        {g.version} for taxonomy {g.for.version}): a draft that no person has reviewed, and not part of the
-        taxonomy itself. {techniques.taxonomy.techniques} techniques in {techniques.groups.length} groups,{' '}
-        {techniques.families.length} families and three kinds; the “i” button next to a row gives its name and
-        definition.
+        {g.version} for taxonomy {g.for.version}): an unreviewed draft, not part of the taxonomy itself.{' '}
+        {techniques.taxonomy.techniques} techniques in {techniques.groups.length} groups,{' '}
+        {techniques.families.length} families and three kinds; the “i” button next to a row shows its name
+        and definition.
       </li>
       <li>
         <b>Labels.</b> <LabelsNote core={core} />
@@ -503,7 +550,7 @@ function TechDrawer({
   count,
   onClose,
 }: {
-  docs: Docs
+  docs: readonly DocRow[]
   techRows: readonly DocTechRows[]
   tree: TechTree
   techniques: Techniques

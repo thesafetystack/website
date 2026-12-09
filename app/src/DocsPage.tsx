@@ -13,6 +13,9 @@ import { useDocumentTitle } from './PageFurniture'
 import { docInOrg, docNodeRoles, docOrgs, orgClosure } from './rollup'
 import type { VocabIndex } from './vocab'
 import { buildVocabIndex, subtree } from './vocab'
+import { YearFilterControl } from './YearFilterControl'
+import type { YearRange } from './yearFilter'
+import { filterByYear, fullYearRange, yearBounds } from './yearFilter'
 
 export interface DocFilters {
   /** search in titles and author names */
@@ -120,11 +123,30 @@ export function filterDocs(
   })
 }
 
-export function DocsPage({ core, docs }: { core: Core; docs: DocRow[] }) {
+export function DocsPage({
+  core,
+  docs,
+  yearRange,
+  onYearRangeChange,
+}: {
+  core: Core
+  docs: DocRow[]
+  yearRange?: YearRange | null
+  onYearRangeChange?: (next: YearRange) => void
+}) {
   useDocumentTitle('Documents')
   const [f, setF] = useState<DocFilters>(EMPTY_FILTERS)
+  const [localYear, setLocalYear] = useState<YearRange | null>(null)
   const set = <K extends keyof DocFilters>(key: K, value: DocFilters[K]) =>
     setF((prev) => ({ ...prev, [key]: value }))
+
+  const bounds = useMemo(() => yearBounds(docs), [docs])
+  const activeYear = yearRange !== undefined ? yearRange : localYear
+  const setYear = (next: YearRange) => {
+    if (onYearRangeChange) onYearRangeChange(next)
+    else setLocalYear(next)
+  }
+  const yearDocs = useMemo(() => filterByYear(docs, activeYear, bounds), [docs, activeYear, bounds])
 
   const vocab = useMemo(() => buildVocabIndex(core), [core])
   const orgName = useMemo(() => orgNameMap(core), [core])
@@ -155,8 +177,8 @@ export function DocsPage({ core, docs }: { core: Core; docs: DocRow[] }) {
   // A half-typed organisation id does not filter (the line below the controls says it is not an id),
   // as a half-typed model id does not: an empty list while typing reads as "no such documents".
   const filtered = useMemo(
-    () => filterDocs(docs, { ...f, org: core.orgs[f.org] ? f.org : '' }, vocab, closure),
-    [docs, f, vocab, closure, core],
+    () => filterDocs(yearDocs, { ...f, org: core.orgs[f.org] ? f.org : '' }, vocab, closure),
+    [yearDocs, f, vocab, closure, core],
   )
 
   const selected = f.node ? vocab.byId.get(f.node) : undefined
@@ -164,11 +186,11 @@ export function DocsPage({ core, docs }: { core: Core; docs: DocRow[] }) {
 
   return (
     <div className="docspage">
-      <h1>Documents</h1>
+      <h1 className="sr-only">Documents</h1>
       <p className="vintro">
-        Every document of the release, with its date, source, organisations and the models its annotation
-        names; the filters narrow the list. The labels are a language model’s readings of the documents and
-        have not been individually verified.
+        All {docs.length.toLocaleString()} documents in release {core.release.id}, with dates, sources,
+        organisations, and annotated models. Labels are LLM-generated and have not been individually
+        verified.
       </p>
       <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
         <input
@@ -267,7 +289,15 @@ export function DocsPage({ core, docs }: { core: Core; docs: DocRow[] }) {
           <input type="checkbox" checked={f.hasFlags} onChange={(e) => set('hasFlags', e.target.checked)} />
           has flagged candidates
         </label>
-        <button className="chip" type="button" onClick={() => setF(EMPTY_FILTERS)}>
+        <YearFilterControl bounds={bounds} range={activeYear} onChange={setYear} />
+        <button
+          className="chip freset"
+          type="button"
+          onClick={() => {
+            setF(EMPTY_FILTERS)
+            if (bounds) setYear(fullYearRange(bounds))
+          }}
+        >
           reset
         </button>
       </form>

@@ -282,7 +282,7 @@ describe('spot-check page render', () => {
   const pending = renderToStaticMarkup(createElement(VerifyView, { core, verify, docs: null, docsError: null }))
 
   it('renders against the fixture without touching window or the network, with one heading', () => {
-    expect(html).toContain('Spot-check')
+    expect(html).toContain('Data quality')
     expect((html.match(/<h1/g) ?? []).length).toBe(1)
     for (const section of ['Coverage', 'Annotation quality', 'Flag kinds', 'Rejected candidates by model', 'Who annotated', 'Random documents'])
       expect(html, section).toContain(section)
@@ -316,12 +316,12 @@ describe('spot-check page render', () => {
     }
   })
 
-  it("states the all-zero rows with no flag or several in the release's terms", () => {
+  it('states unflagged and multi-flagged rejections accurately', () => {
     const t = verify.totals
-    expect(html).toContain('rejected candidates with no flag or several')
-    expect(html).toContain(`in ${t.docs_with_irregular_zero_rows.toLocaleString()} documents:`)
-    expect(html).toContain(`${t.zero_rows_unflagged.toLocaleString()} with no flag`)
-    expect(html).toContain(`${t.zero_rows_multi_flagged.toLocaleString()} with several`)
+    expect(html).toContain('Unflagged or multi-flagged rejections')
+    expect(html).toContain(`across ${t.docs_with_irregular_zero_rows.toLocaleString()} documents`)
+    expect(html).toContain(`${t.zero_rows_unflagged.toLocaleString()} missing a flag`)
+    expect(html).toContain(`${t.zero_rows_multi_flagged.toLocaleString()} with multiple`)
     expect(t.zero_rows_unflagged).toBeGreaterThan(0)
   })
 

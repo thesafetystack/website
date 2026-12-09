@@ -26,6 +26,8 @@
 .mxhead .ctrls { margin: 10px 0 6px; }
 .mxhead .lbl { margin-left: 6px; }
 .mxhead .lbl:first-child { margin-left: 0; }
+.mxhead .yr-ctrl { margin-left: 6px; }
+@media (max-width: 759px) { .mxhead .yr-ctrl { margin-left: 0; } }
 .matrixpage .warn { font-size: var(--fs-ui); margin-top: 4px; }
 
 .mlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 8px 0 4px; font-size: var(--fs-label); color: var(--muted); }
@@ -54,7 +56,7 @@
 .mtable thead th { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--border-strong); }
 .mcorner {
   position: sticky; left: 0; z-index: 4; text-align: left; padding: 6px 10px; min-width: 260px;
-  font-weight: 400; font-family: var(--font-mono); font-size: var(--fs-caps); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  font-weight: 600; font-size: var(--fs-label); color: var(--muted); white-space: nowrap;
 }
 /* Column header: mono, wide enough for the six-character role abbreviations. A long label (an
    organisation, a model family) wraps inside 96px, bottom-aligned, at most three lines, so a column

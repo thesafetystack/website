@@ -21,6 +21,7 @@ import {
   flagKind,
   flagNode,
   packStrengths,
+  parseDocsChunkWire,
   unpackStrengths,
 } from '../src/contracts'
 import type { DocDetail, DocRow } from '../src/contracts'
@@ -442,6 +443,39 @@ describe('docs/<k>.json', () => {
     it('rejects an invented key', () => {
       expect(DocsChunkWireSchema.safeParse({ ...good, extra: 1 }).success).toBe(false)
       expect(DocsChunkWireSchema.safeParse(withCol('m', good.cols.t)).success).toBe(false)
+    })
+
+    it('parseDocsChunkWire matches DocsChunkWireSchema on valid and malformed chunks', () => {
+      const checkBoth = (candidate: unknown, want: boolean) => {
+        expect(DocsChunkWireSchema.safeParse(candidate).success).toBe(want)
+        expect(parseDocsChunkWire(candidate).ok).toBe(want)
+      }
+      checkBoth(good, true)
+      checkBoth(null, false)
+      checkBoth([], false)
+      checkBoth({ ...good, extra: 1 }, false)
+      checkBoth({ ...good, format: 'docs-2' }, false)
+      checkBoth({ ...good, chunks: 0 }, false)
+      checkBoth({ ...good, tables: { ...good.tables, extra: [] } }, false)
+      checkBoth(withCol('m', good.cols.t), false)
+      checkBoth(withCol('t', good.cols.t.slice(1)), false)
+      const oc = good.cols.oc.map((x) => [...(x as number[])])
+      oc[0] = [good.tables.org.length]
+      checkBoth(withCol('oc', oc), false)
+      const ty = [...good.cols.ty]
+      ty[0] = good.tables.ty.length
+      checkBoth(withCol('ty', ty), false)
+      const fl = [...(good.cols.fl as number[])]
+      fl[0] = 32
+      checkBoth(withCol('fl', fl), false)
+      const r = good.cols.r.map((x) => [...(x as number[])])
+      const i = r.findIndex((x) => x.length > 0)
+      r[i][0] = good.tables.node.length
+      checkBoth(withCol('r', r), false)
+      r[i] = [0, 5]
+      checkBoth(withCol('r', r), false)
+      r[i] = [0]
+      checkBoth(withCol('r', r), false)
     })
   })
 })

@@ -187,21 +187,85 @@ export const TechsChunkWireSchema = z
   })
 export type TechsChunkWire = z.infer<typeof TechsChunkWireSchema>
 
+const MAX_TECH_PACKED = 10 ** TECH_ROLES.length
+const validTechPackedCache = new Set<number>()
+
 /** Every digit 0..4, the units digit (mentioned) at least 1: a technique row always has a mention. */
 function validTechPacked(packed: number): boolean {
-  if (!Number.isSafeInteger(packed) || packed <= 0 || packed >= 10 ** TECH_ROLES.length) return false
+  if (validTechPackedCache.has(packed)) return true
+  if (!Number.isSafeInteger(packed) || packed <= 0 || packed >= MAX_TECH_PACKED) return false
   if (packed % 10 < 1) return false
   for (let x = packed; x > 0; x = Math.floor(x / 10)) if (x % 10 > 4) return false
+  validTechPackedCache.add(packed)
   return true
+}
+
+const TECHS_WIRE_KEYS = ['format', 'chunk', 'chunks', 'n', 'techniques', 'ids', 't'] as const
+const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k)
+const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0
+
+/** Strict single-pass validator equivalent to `TechsChunkWireSchema`, used on the hot `loadTechRows()` path. */
+export function parseTechsChunkWire(
+  raw: unknown,
+): { ok: true; data: TechsChunkWire } | { ok: false; error: string } {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return { ok: false, error: '<root> Expected object' }
+  }
+  const obj = raw as Record<string, unknown>
+  for (const k of TECHS_WIRE_KEYS) {
+    if (!hasOwn(obj, k)) return { ok: false, error: `${k} Required` }
+  }
+  if (Object.keys(obj).length !== TECHS_WIRE_KEYS.length) {
+    for (const k of Object.keys(obj)) {
+      if (!(TECHS_WIRE_KEYS as readonly string[]).includes(k)) {
+        return { ok: false, error: `<root> Unrecognized key(s) in object: '${k}'` }
+      }
+    }
+  }
+  if (obj.format !== 'techs-1') return { ok: false, error: "format Invalid literal value, expected 'techs-1'" }
+  if (!isNonNegInt(obj.chunk)) return { ok: false, error: 'chunk Expected non-negative integer' }
+  if (!isPosInt(obj.chunks)) return { ok: false, error: 'chunks Expected positive integer' }
+  if (!isNonNegInt(obj.n)) return { ok: false, error: 'n Expected non-negative integer' }
+  if (!isPosInt(obj.techniques)) return { ok: false, error: 'techniques Expected positive integer' }
+
+  const n = obj.n
+  const techniques = obj.techniques
+  const ids = obj.ids
+  const t = obj.t
+  if (!Array.isArray(ids)) return { ok: false, error: 'ids Expected array' }
+  if (ids.length !== n) return { ok: false, error: `ids length ${ids.length}, n is ${n}` }
+  if (!Array.isArray(t)) return { ok: false, error: 't Expected array' }
+  if (t.length !== n) return { ok: false, error: `t length ${t.length}, n is ${n}` }
+
+  for (let i = 0; i < n; i++) {
+    if (typeof ids[i] !== 'string') return { ok: false, error: `ids.${i} Expected string` }
+    const flat = t[i]
+    if (!Array.isArray(flat)) return { ok: false, error: `t.${i} Expected array` }
+    if (flat.length % 3 !== 0) return { ok: false, error: `t.${i} length not a multiple of 3` }
+    for (let j = 0; j < flat.length; j += 3) {
+      const idxVal = flat[j]
+      const packed = flat[j + 1]
+      const bit = flat[j + 2]
+      if (!isNonNegInt(idxVal)) return { ok: false, error: `t.${i}.${j} Expected non-negative integer` }
+      if (idxVal >= techniques) return { ok: false, error: `t.${i} technique index ${idxVal} out of range` }
+      if (!isNonNegInt(packed) || !validTechPacked(packed)) {
+        return { ok: false, error: `t.${i} packed strengths ${String(packed)} invalid` }
+      }
+      if (bit !== 0 && bit !== 1) return { ok: false, error: `t.${i} quote_unverified bit ${String(bit)}` }
+    }
+  }
+
+  return { ok: true, data: obj as TechsChunkWire }
 }
 
 /** Packed strengths -> {role -> strength}, nonzero only. */
 export function unpackTechStrengths(packed: number): Partial<Record<TechRole, number>> {
   const out: Partial<Record<TechRole, number>> = {}
   let x = packed
-  for (const role of TECH_ROLES) {
+  for (let i = 0; x > 0 && i < TECH_ROLES.length; i++) {
     const s = x % 10
-    if (s > 0) out[role] = s
+    if (s > 0) out[TECH_ROLES[i]] = s
     x = Math.floor(x / 10)
   }
   return out
@@ -232,15 +296,20 @@ export function decodeTechsChunk(w: TechsChunkWire): { ids: string[]; rows: DocT
   const rows: DocTechRows[] = new Array(w.n)
   for (let i = 0; i < w.n; i++) {
     const flat = w.t[i]
-    const out: TechRow[] = []
-    for (let j = 0; j + 2 < flat.length; j += 3) {
+    const len = flat.length
+    if (len === 0) {
+      rows[i] = []
+      continue
+    }
+    const out: TechRow[] = new Array(len / 3)
+    for (let j = 0, k = 0; j < len; j += 3, k++) {
       const packed = flat[j + 1]
-      out.push({
+      out[k] = {
         t: flat[j],
         mentioned: packed % 10,
         used: Math.floor(packed / USED_DIGIT) % 10,
         unverified: flat[j + 2] === 1,
-      })
+      }
     }
     rows[i] = out
   }

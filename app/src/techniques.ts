@@ -23,7 +23,7 @@
 
 import type { Core, DocRow } from './contracts'
 import { ancestorClosure } from './matrix'
-import { VARIANTS_NOT_COUNTED, docNodeRoles } from './rollup'
+import { VARIANTS_NOT_COUNTED } from './rollup'
 import type { DocTechRows, Techniques } from './techContracts'
 import type { VocabIndex } from './vocab'
 
@@ -237,9 +237,53 @@ export function columnResolver(
   const other = at.get(OTHER)
   const closure = ancestorClosure(idx)
   const makers = effectiveMakers(idx)
+
+  // Fast path: when there are at most 30 columns (families = 13, makers = 11), resolve each node to a
+  // bitmask once and avoid allocating a Set per document across 40k+ rows.
+  if (cols.length <= 30) {
+    const nodeMask = new Map<string, number>()
+    const maskForNode = (node: string): number => {
+      const hit = nodeMask.get(node)
+      if (hit !== undefined) return hit
+      let mask = 0
+      if (set === 'families') {
+        const chain = closure(node)
+        const root = chain[chain.length - 1]
+        const i = at.get(root)
+        if (i !== undefined) mask |= 1 << i
+        else if (other !== undefined) mask |= 1 << other
+      } else {
+        const ms = makers(node)
+        if (ms.length === 0 && other !== undefined) mask |= 1 << other
+        for (let k = 0; k < ms.length; k++) {
+          const i = at.get(ms[k])
+          if (i !== undefined) mask |= 1 << i
+          else if (other !== undefined) mask |= 1 << other
+        }
+      }
+      nodeMask.set(node, mask)
+      return mask
+    }
+
+    const maskToList = new Map<number, number[]>()
+    const EMPTY: number[] = []
+    return (doc) => {
+      let mask = 0
+      for (const node in doc.r) mask |= maskForNode(node)
+      if (mask === 0) return EMPTY
+      let list = maskToList.get(mask)
+      if (!list) {
+        list = []
+        for (let i = 0; i < cols.length; i++) if (mask & (1 << i)) list.push(i)
+        maskToList.set(mask, list)
+      }
+      return list
+    }
+  }
+
   return (doc) => {
     const hit = new Set<number>()
-    for (const node of docNodeRoles(doc).keys()) {
+    for (const node in doc.r) {
       if (set === 'families') {
         const chain = closure(node)
         const root = chain[chain.length - 1]

@@ -63,7 +63,7 @@ describe('the technique matrix', () => {
       'Counts follow how much is published about a model or a technique',
       'An empty cell means no documents were found in this release, not that nothing is done',
       'The rows are an editorial grouping of the project’s technique taxonomy',
-      'a draft that no person has reviewed, and not part of the taxonomy itself',
+      'an unreviewed draft, not part of the taxonomy itself',
       `grouping ${techniques.grouping.version} for taxonomy ${techniques.taxonomy.version}`,
       'have not been individually verified',
       'quote_unverified',
@@ -74,7 +74,7 @@ describe('the technique matrix', () => {
     for (const s of [
       'discuss both a model of the column and a technique of the row',
       'not evidence that the technique was applied to that model or deployed by its maker',
-      'a draft that no person has reviewed, and not part of the taxonomy itself',
+      'an unreviewed draft, not part of the taxonomy itself',
       'Counts follow how much is published',
       'An empty cell means',
     ])

@@ -1,4 +1,4 @@
-// `#/verify` — the spot-check page (route name kept for links; "Spot-check" in the navigation).
+// `#/verify` — the Data quality page (route hash kept as `#/verify` for existing links).
 //
 // What this page is for: looking at the annotations critically. The release's own annotation-quality
 // table says how far the model-role labels agree with independent judges; the coverage tiles and the
@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { NodeLink, orgNameMap } from './DocList'
 import { qualitySectionUrl, useDocumentTitle } from './PageFurniture'
 import { externalLinkProps } from './embed'
-import { Sampler } from './Sampler'
+import { Sampler } from './SamplerPanel'
 import { loadDocs } from './api'
 import type { Core, DocRow, Verify } from './contracts'
 import { FLAG_KINDS } from './contracts'
@@ -56,7 +56,7 @@ export function VerifyView({
   docs: DocRow[] | null
   docsError: string | null
 }) {
-  useDocumentTitle('Spot-check')
+  useDocumentTitle('Data quality')
   const vocab = useMemo(() => buildVocabIndex(core), [core])
   const orgName = useMemo(() => orgNameMap(core), [core])
   const flagDocs = useMemo(() => (docs ? flagKindDocs(docs) : null), [docs])
@@ -64,16 +64,14 @@ export function VerifyView({
 
   return (
     <div className="verifypage">
-      <h1>Spot-check</h1>
+      <h1 className="sr-only">Data quality</h1>
       <p className="muted vnote">
-        The annotations of release {core.release.id} looked at critically: how far they agree with
-        independent judges, what the annotation did with the candidates the name matcher found, and
-        random documents to read. Counts are exact over all {verify.totals.docs.toLocaleString()}{' '}
-        documents.
+        Coverage, judge agreement, rejected model-name matches, and a random document sampler for release{' '}
+        {core.release.id}. Counts are exact over all {verify.totals.docs.toLocaleString()} documents.
       </p>
       {disagreements.length > 0 ? (
         <p className="warn vdrift" role="alert">
-          The spot-check totals and the document rows disagree:{' '}
+          The data-quality totals and document rows disagree:{' '}
           {disagreements.map((d) => `${d.what} ${d.exported} in the totals, ${d.recounted} in the rows`).join('; ')}
           . They come from different exports, or one count is wrong.
         </p>
@@ -113,26 +111,26 @@ function Coverage({ core, verify }: { core: Core; verify: Verify }) {
     <section className="vcov">
       <h2>Coverage</h2>
       <div className="vtiles">
-        <Tile label="documents" value={t.docs} note={`release ${core.release.id}`} />
-        <Tile label="with a model" value={core.counts.with_models} note={`${pct(core.counts.with_models, t.docs)} — a role at strength 1 or more`} />
-        <Tile label="model annotation ok" value={t.roles_ok} note={pct(t.roles_ok, t.docs)} />
-        <Tile label="annotation empty" value={t.roles_empty} note="no catalogue model found" />
-        <Tile label="annotation failed" value={t.roles_failed} note="no answer in the release" />
-        <Tile label="model rows" value={t.model_rows} note="(document, model) pairs with a role" />
+        <Tile label="Documents" value={t.docs} note={`release ${core.release.id}`} />
+        <Tile label="With a model" value={core.counts.with_models} note={`${pct(core.counts.with_models, t.docs)} — a role at strength 1 or more`} />
+        <Tile label="Model annotation ok" value={t.roles_ok} note={pct(t.roles_ok, t.docs)} />
+        <Tile label="Annotation empty" value={t.roles_empty} note="no catalogue model found" />
+        <Tile label="Annotation failed" value={t.roles_failed} note="no answer in the release" />
+        <Tile label="Model rows" value={t.model_rows} note="(document, model) pairs with a role" />
         <Tile
-          label="rejected candidates"
+          label="Rejected candidates"
           value={t.zero_rows}
           note={`every role 0, in ${t.docs_with_zero_rows.toLocaleString()} documents`}
         />
         <Tile
-          label="rejected candidates with no flag or several"
+          label="Unflagged or multi-flagged rejections"
           value={t.zero_rows_unflagged + t.zero_rows_multi_flagged}
-          note={`in ${t.docs_with_irregular_zero_rows.toLocaleString()} documents: ${t.zero_rows_unflagged.toLocaleString()} with no flag, ${t.zero_rows_multi_flagged.toLocaleString()} with several (the release asks for exactly one)`}
+          note={`${t.zero_rows_unflagged.toLocaleString()} missing a flag, ${t.zero_rows_multi_flagged.toLocaleString()} with multiple, across ${t.docs_with_irregular_zero_rows.toLocaleString()} documents`}
         />
-        <Tile label="documents with flags" value={t.docs_with_flags} note={`${t.flags.toLocaleString()} flags`} />
-        <Tile label="variant model rows" value={t.variant_rows} note="named derivatives of catalogue models" />
-        <Tile label="extra model rows" value={t.extra_rows} note="models not in the catalogue" />
-        <Tile label="with an organisation" value={core.counts.with_org} note={pct(core.counts.with_org, t.docs)} />
+        <Tile label="Documents with flags" value={t.docs_with_flags} note={`${t.flags.toLocaleString()} flags`} />
+        <Tile label="Variant model rows" value={t.variant_rows} note="named derivatives of catalogue models" />
+        <Tile label="Extra model rows" value={t.extra_rows} note="models not in the catalogue" />
+        <Tile label="With an organisation" value={core.counts.with_org} note={pct(core.counts.with_org, t.docs)} />
       </div>
     </section>
   )
@@ -143,9 +141,8 @@ function Quality({ core, verify }: { core: Core; verify: Verify }) {
     <section className="vquality">
       <h2>Annotation quality</h2>
       <p className="muted vnote">
-        The release’s own table, verbatim: agreement of the release’s annotations with three
-        language-model judges on samples of documents (the judges are language models, not human
-        annotators). The model-roles row is highlighted. Method and caveats:{' '}
+        Agreement between this release’s annotations and three independent LLM judges on sampled documents
+        (not human-labelled). The model-roles row is highlighted. Method and caveats:{' '}
         <a href={qualitySectionUrl(core)} {...externalLinkProps()}>
           annotation quality
         </a>{' '}
@@ -158,11 +155,11 @@ function Quality({ core, verify }: { core: Core; verify: Verify }) {
           <table className="vtable">
             <thead>
               <tr>
-                <th scope="col">judgement</th>
-                <th scope="col">reference</th>
+                <th scope="col">Judgement</th>
+                <th scope="col">Reference</th>
                 <th scope="col">n</th>
-                <th scope="col">precision</th>
-                <th scope="col">recall</th>
+                <th scope="col">Precision</th>
+                <th scope="col">Recall</th>
                 <th scope="col">F1</th>
               </tr>
             </thead>
@@ -190,21 +187,21 @@ function FlagKinds({ verify, flagDocs }: { verify: Verify; flagDocs: Record<stri
     <section className="vkinds">
       <h2>Flag kinds</h2>
       <p className="muted vnote">
-        Why the annotation gave a name-matcher candidate every role 0, one flag per rejected candidate
-        as the rubric asks (the model does not always comply: some rejected candidates have no flag,
-        some two). Flags are counted as they occur; documents are counted once per kind.
+        Why the LLM rejected a candidate model name found by the matcher. Each rejection should get one
+        flag, though the model occasionally outputs zero or two. Flags count occurrences; documents count
+        once per kind.
       </p>
       <div className="scrollx" tabIndex={0} role="region" aria-label="Flag kinds table">
         <table className="vtable">
           <thead>
             <tr>
-              <th scope="col">kind</th>
-              <th scope="col">meaning</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Meaning</th>
               <th scope="col" className="num">
-                flags
+                Flags
               </th>
               <th scope="col" className="num">
-                documents
+                Documents
               </th>
             </tr>
           </thead>
@@ -232,10 +229,8 @@ function Rejected({ verify, vocab }: { verify: Verify; vocab: VocabIndex }) {
     <section className="vzero">
       <h2>Rejected candidates by model</h2>
       <p className="muted vnote">
-        The {rows.length} models the annotation most often rejected: candidate rows the name matcher
-        produced for the model, how many of them got every role 0, and the flags naming the model on
-        those rows (a row named by two kinds counts under both). A model rejected again and again is
-        usually a name the matcher misreads.
+        The {rows.length} models most often matched by string rules and then rejected by the LLM (usually
+        ambiguous names that trigger false positives). A row with two flag kinds counts under both.
       </p>
       {rows.length === 0 ? (
         <p className="muted emptyline">No rejected candidates in this export.</p>
@@ -244,20 +239,20 @@ function Rejected({ verify, vocab }: { verify: Verify; vocab: VocabIndex }) {
           <table className="vtable">
             <thead>
               <tr>
-                <th scope="col">model</th>
+                <th scope="col">Model</th>
                 <th scope="col" className="num">
-                  candidates
+                  Candidates
                 </th>
                 <th scope="col" className="num">
-                  rejected
+                  Rejected
                 </th>
                 {(['subsumed', 'bib_only', 'matcher_fp', 'not_found'] as const).map((k) => (
                   <th scope="col" className="num" key={k} title={FLAG_GLOSS[k]}>
-                    {FLAG_LABEL[k]}
+                    {FLAG_LABEL[k][0].toUpperCase() + FLAG_LABEL[k].slice(1)}
                   </th>
                 ))}
                 <th scope="col" className="num" title="rejected rows no flag names">
-                  no flag
+                  No flag
                 </th>
               </tr>
             </thead>
@@ -293,24 +288,26 @@ function Annotators({ core, verify }: { core: Core; verify: Verify }) {
     <section className="vannot">
       <h2>Who annotated</h2>
       <p className="muted vnote">
-        The model that produced each document’s model roles. Documents the main model
+        Which model labelled each document. When
         {core.release.annotator ? (
           <>
             {' '}
-            (<code>{core.release.annotator}</code>)
+            <code>{core.release.annotator}</code>
           </>
-        ) : null}{' '}
-        refused carry a stand-in annotation by another model, marked with provenance “override”; they
-        are not in the annotation-quality samples.
+        ) : (
+          ' the main model'
+        )}{' '}
+        refused a document, a fallback model labelled it instead (marked “override”; excluded from the
+        quality evals above).
       </p>
       <div className="vtwo">
         <div className="scrollx" tabIndex={0} role="region" aria-label="Annotators table">
           <table className="vtable">
             <thead>
               <tr>
-                <th scope="col">annotator</th>
+                <th scope="col">Annotator</th>
                 <th scope="col" className="num">
-                  documents
+                  Documents
                 </th>
               </tr>
             </thead>
@@ -330,9 +327,9 @@ function Annotators({ core, verify }: { core: Core; verify: Verify }) {
           <table className="vtable">
             <thead>
               <tr>
-                <th scope="col">provenance</th>
+                <th scope="col">Provenance</th>
                 <th scope="col" className="num">
-                  documents
+                  Documents
                 </th>
               </tr>
             </thead>

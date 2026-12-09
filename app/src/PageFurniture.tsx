@@ -55,27 +55,34 @@ const NAV: { key: NavKey; href: string; label: string }[] = [
   { key: 'matrix', href: '#/', label: 'Models' },
   { key: 'techniques', href: '#/techniques', label: 'Techniques' },
   { key: 'docs', href: '#/docs', label: 'Documents' },
-  { key: 'verify', href: '#/verify', label: 'Spot-check' },
+  { key: 'verify', href: '#/verify', label: 'Data quality' },
 ]
 
 // --- the website's header ribbon ------------------------------------------------------------------
 // A React rendering of the header the website's nav.js builds (same items, classes, labels, icons and
 // keyboard behaviour), so the explorer reads as one more page of the site. Site pages are linked
-// absolutely; in "Use the data" the entry for this explorer is marked as the current site instead of
-// linking away.
+// absolutely; this explorer sits directly at the top level as the current page.
 
-const SITE_PAGES = [
-  { href: `${PROJECT_URL}why.html`, label: 'Why Stack?' },
-  { href: `${PROJECT_URL}stack.html`, label: 'Explore the stack' },
-]
-const SITE_TEAM = { href: `${PROJECT_URL}team.html`, label: 'Team' }
+const SITE_STACK = { href: `${PROJECT_URL}stack`, label: 'Stack by lab' }
+const SITE_WHY = { href: `${PROJECT_URL}why`, label: 'Why Stack?' }
+const SITE_TEAM = { href: `${PROJECT_URL}team`, label: 'Team' }
 const DATA_LINKS = [
-  { href: 'https://huggingface.co/datasets/thesafetystack/the-safety-stack', label: 'Dataset on Hugging Face' },
-  { href: DATA_REPO_URL, label: 'Taxonomies on GitHub' },
-  { href: 'https://github.com/thesafetystack/the-safety-stack-pipeline', label: 'Pipeline code on GitHub' },
+  {
+    href: 'https://huggingface.co/datasets/thesafetystack/the-safety-stack',
+    label: 'Dataset on Hugging Face',
+    desc: '40k+ annotated documents, updated weekly',
+  },
+  {
+    href: 'https://github.com/thesafetystack/the-safety-stack-pipeline',
+    label: 'Pipeline source code',
+    desc: 'Collection and annotation pipeline on GitHub',
+  },
+  {
+    href: DATA_REPO_URL,
+    label: 'Taxonomies',
+    desc: 'Techniques, models and organisations on GitHub',
+  },
 ]
-/** The explorer's own entry in the replicated "Use the data" menu (marked as the current site). */
-const SELF_LABEL = TOOL_NAME
 
 type Mode = 'light' | 'dark'
 const THEME_KEY = 'tss-theme'
@@ -157,15 +164,16 @@ function ThemeButton({ mode, onToggle }: { mode: Mode; onToggle: () => void }) {
 function DataLinks({ onPick }: { onPick?: () => void }) {
   return (
     <>
-      <li>
-        <a href="#/" className="site-nav-self" aria-current="true" title="You are here" onClick={onPick}>
-          {SELF_LABEL}
-        </a>
-      </li>
       {DATA_LINKS.map((l) => (
         <li key={l.href}>
-          <a href={l.href} target="_blank" rel="noopener" onClick={onPick}>
-            {l.label}
+          <a href={l.href} target="_blank" rel="noopener" className="site-drop-link" onClick={onPick}>
+            <span className="site-drop-title">
+              {l.label}
+              <span aria-hidden="true" className="site-drop-ext">
+                ↗
+              </span>
+            </span>
+            <span className="site-drop-desc">{l.desc}</span>
           </a>
         </li>
       ))}
@@ -175,17 +183,17 @@ function DataLinks({ onPick }: { onPick?: () => void }) {
 
 type Open = 'data' | 'menu' | null
 
-/** The site's ribbon: brand, page links, the "Use the data" dropdown and the theme button; below
- *  760px the theme button and a "Menu" button that opens a full-width panel. The dropdown opens on
+/** The site's ribbon: brand, page links, the "Data & code" dropdown and the theme button; below
+ *  840px the theme button and a "Menu" button that opens a full-width panel. The dropdown opens on
  *  hover, focus and click; Escape closes either and returns focus to its button; a pointer press
- *  outside closes them (nav.js:460-514). */
+ *  outside closes them (nav.js). */
 export function SiteRibbon() {
   const [mode, toggle] = useTheme()
   const [open, setOpen] = useState<Open>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const tap = useRef<{ touch: boolean; wasOpen: boolean } | null>(null)
   const dataBtn = useRef<HTMLButtonElement>(null)
-  /** Set while Escape hands focus back to the "Use the data" button, so that focus does not reopen
+  /** Set while Escape hands focus back to the "Data & code" button, so that focus does not reopen
    *  the dropdown it just closed. */
   const refocusing = useRef(false)
   const menuBtn = useRef<HTMLButtonElement>(null)
@@ -230,11 +238,11 @@ export function SiteRibbon() {
         {PROJECT_NAME}
       </a>
       <nav className="site-nav-wide" aria-label="Primary">
-        {SITE_PAGES.map((p) => (
-          <a key={p.href} href={p.href}>
-            {p.label}
-          </a>
-        ))}
+        <a href={SITE_STACK.href}>{SITE_STACK.label}</a>
+        <a href="#/" aria-current="page">
+          {TOOL_NAME}
+        </a>
+        <a href={SITE_WHY.href}>{SITE_WHY.label}</a>
         <div
           className={`site-nav-item${open === 'data' ? ' open' : ''}`}
           data-navbox="r-data"
@@ -264,7 +272,7 @@ export function SiteRibbon() {
               tap.current = null
             }}
           >
-            Use the data
+            Data &amp; code
             <span aria-hidden="true" className="site-nav-caret">
               ▾
             </span>
@@ -289,12 +297,18 @@ export function SiteRibbon() {
           Menu
         </button>
         <div id="site-mobile-menu" className="site-menu-panel">
-          {SITE_PAGES.map((p) => (
-            <p key={p.href}>
-              <a href={p.href}>{p.label}</a>
-            </p>
-          ))}
-          <p className="label">Use the data</p>
+          <p>
+            <a href={SITE_STACK.href}>{SITE_STACK.label}</a>
+          </p>
+          <p>
+            <a href="#/" className="site-nav-self" aria-current="page" onClick={() => setOpen(null)}>
+              {TOOL_NAME}
+            </a>
+          </p>
+          <p>
+            <a href={SITE_WHY.href}>{SITE_WHY.label}</a>
+          </p>
+          <p className="label">Data &amp; code</p>
           <ul>
             <DataLinks onPick={() => setOpen(null)} />
           </ul>
@@ -326,10 +340,8 @@ function useEmbedTheme(embedded: boolean): void {
 }
 
 /** One banner landmark: the website ribbon (fixed at the top; left out in embedded mode), then the
- *  explorer's own second-level bar, built like the ribbon (same background, bottom rule, menu type and
- *  active-item underline). Its contents sit on the page's content column (`.xbar-in`, the same width,
- *  centring and gutters as `.page`): the tool name with the "prototype" status label at the column's
- *  left edge, the four views ending at its right edge. */
+ *  explorer's four-part segmented view switcher (`Models | Techniques | Documents | Data quality`)
+ *  spanning the content column. */
 export function SiteHeader({ route }: { route: Route }) {
   const embedded = isEmbedded()
   useEmbedTheme(embedded)
@@ -338,9 +350,6 @@ export function SiteHeader({ route }: { route: Route }) {
       {embedded ? null : <SiteRibbon />}
       <div className="xbar">
         <div className="xbar-in">
-          <p className="toolname">
-            <a href="#/">{TOOL_NAME}</a> <span className="prototype">prototype</span>
-          </p>
           <nav className="xnav" aria-label="Explorer views">
             {NAV.map((n) => (
               <a key={n.key} href={n.href} aria-current={route.view === n.key ? 'page' : undefined}>
@@ -384,7 +393,7 @@ export function TechniquesLine({ techniques }: { techniques: Techniques }) {
   return (
     <p className="dataline tdataline" data-techniques-version={techniques.taxonomy.version} data-grouping-version={g.version}>
       Techniques taxonomy {techniques.taxonomy.version} · technique grouping {g.version} ({g.status ?? 'no status'}; not
-      reviewed by a person)
+      yet human-reviewed)
     </p>
   )
 }
@@ -416,18 +425,18 @@ export function LabelsNote({ core }: { core: Core }) {
   const annotator = core.release.annotator
   return (
     <>
-      The labels are a language model’s readings
+      Labels are generated by an LLM
       {annotator ? (
         <>
           {' '}
-          (<code>{annotator}</code>; a few documents carry stand-in annotations by another model)
+          (<code>{annotator}</code>; a few documents use a fallback model)
         </>
-      ) : null}
-      : what a document says, not whether it is true. How far they agree with independent judges:{' '}
+      ) : null}{' '}
+      and record what a document says, not whether it is true. See agreement with 3 LLM judges under{' '}
       <a href={qualitySectionUrl(core)} {...externalLinkProps()}>
         annotation quality
       </a>{' '}
-      on the dataset card; to read them document by document, use the <a href="#/verify">Spot-check</a> page.
+      on the dataset card, or inspect individual documents on the <a href="#/verify">Data quality</a> page.
     </>
   )
 }
