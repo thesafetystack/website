@@ -31,6 +31,11 @@
   .fp-return-btn{display:inline-flex;align-items:center;gap:8px;margin:18px 0 0;padding:8px 14px;border:1px solid var(--border-strong,#114b5f44);border-radius:var(--radius-sm,4px);background:var(--surface,#fff8ec);color:var(--heading,#114b5f);font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-size:12px;line-height:1.25;font-weight:500;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
   .fp-return-btn:hover{border-color:var(--link,#028090);background:var(--surface-2,#efeae0);color:var(--link,#028090)}
   .fp-return-btn:focus-visible{outline:2px solid var(--ring,#028090);outline-offset:2px}
+  .site-drop-link{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:var(--radius-sm,4px);text-decoration:none !important;color:var(--heading,#114b5f) !important}
+  .site-drop-link:hover{background:var(--surface-2,#ebe7de)}
+  .site-drop-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--heading,#114b5f)}
+  .site-drop-ext{font-size:11px;color:var(--muted,#4b6872)}
+  .site-drop-desc{display:block;font-size:11.5px;color:var(--muted,#4b6872);font-weight:400}
 </style>
 </helmet>
 <div ref="{{ scRef }}" data-scroller="1" tabindex="0" style="position:relative;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-anchor:none;background:var(--bg,#feecd3);color:var(--ink,#333);font-family:var(--font-prose,'IBM Plex Mono',ui-monospace,Menlo,monospace);{{ scStyle }}">
@@ -53,21 +58,16 @@
     <div style="position:absolute;left:0;right:0;top:0;height:44px;background:var(--surface-glass,#feecd3f2);border-bottom:1px solid var(--border,#114b5f2b);transition:opacity 300ms ease;{{ ribBar }}"></div>
     <a href="index.html" onClick="{{ onBrandClick }}" style="position:absolute;left:20px;top:0;height:44px;display:flex;align-items:center;white-space:nowrap;font-family:var(--font-nav,ui-monospace,monospace);font-size:14px;line-height:1.3;font-weight:700;letter-spacing:-0.015em;gap:8px;color:var(--heading,#114b5f);text-decoration:none"><svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true" style="display:block;flex:none"><polygon points="4,38 32,24 60,38 32,52" style="fill:var(--logo-slab,#114b5f);opacity:0.52"/><polygon points="4,28 32,14 60,28 32,42" style="fill:var(--logo-slab,#114b5f)"/><line x1="32" y1="4" x2="32" y2="60" style="stroke:var(--accent,#da532c)" stroke-width="3.4" stroke-linecap="round"/></svg>The Safety Stack</a>
     <div style="position:absolute;white-space:nowrap;font-family:var(--font-mono,'IBM Plex Mono',monospace);font-size:11px;line-height:1.3;color:var(--heading,#114b5f);pointer-events:none;transition:opacity 200ms ease;{{ cueStyle }}">Scroll · ↑ ↓</div>
-    <nav style="position:absolute;right:20px;top:0;height:44px;display:flex;align-items:stretch;gap:28px;font-size:13px;line-height:1.3;font-weight:700;transition:opacity 300ms ease;{{ ribNav }}">
+    <nav style="position:absolute;right:20px;top:0;height:44px;display:flex;align-items:stretch;gap:26px;font-size:13px;line-height:1.3;font-weight:700;transition:opacity 300ms ease;{{ ribNav }}">
+      <a href="stack.html" style="display:flex;align-items:center;height:44px;color:var(--heading,#114b5f);text-decoration:none;white-space:nowrap">Stack by lab</a>
+      <a href="explorer.html" style="display:flex;align-items:center;height:44px;color:var(--heading,#114b5f);text-decoration:none;white-space:nowrap">Dataset explorer</a>
       <a href="why.html" style="display:flex;align-items:center;height:44px;color:var(--heading,#114b5f);text-decoration:none;white-space:nowrap">Why Stack?</a>
-      <div data-box="r-explore" style="position:relative;display:flex;align-items:center" onMouseEnter="{{ rb.explore.enter }}" onMouseLeave="{{ rb.explore.leave }}" onFocus="{{ rb.explore.enter }}" onBlur="{{ rb.explore.blur }}">
-        <button type="button" onPointerDown="{{ rb.explore.down }}" onClick="{{ rb.explore.click }}" style="display:flex;align-items:center;gap:4px;height:44px;color:var(--heading,#114b5f);background:none;border:0;padding:0;margin:0;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer">Explore<span aria-hidden="true" style="font-size:10px;opacity:0.65">&#9662;</span></button>
-        <ul style="position:absolute;right:0;top:100%;margin:0;padding:10px 14px;list-style:none;min-width:230px;background:var(--surface,#feecd3);border:1px solid var(--border-strong,#114b5f33);font-weight:400;line-height:1.4;{{ rb.explore.list }}">
-          <li style="margin:0 0 6px"><a href="stack.html">The safety stack by lab</a></li>
-          <li style="margin:0"><a href="explorer.html">Dataset explorer</a></li>
-        </ul>
-      </div>
       <div data-box="r-data" style="position:relative;display:flex;align-items:center" onMouseEnter="{{ rb.data.enter }}" onMouseLeave="{{ rb.data.leave }}" onFocus="{{ rb.data.enter }}" onBlur="{{ rb.data.blur }}">
-        <button type="button" onPointerDown="{{ rb.data.down }}" onClick="{{ rb.data.click }}" style="display:flex;align-items:center;gap:4px;height:44px;color:var(--heading,#114b5f);background:none;border:0;padding:0;margin:0;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer">Data and code<span aria-hidden="true" style="font-size:10px;opacity:0.65">&#9662;</span></button>
-        <ul style="position:absolute;right:0;top:100%;margin:0;padding:10px 14px;list-style:none;min-width:230px;background:var(--surface,#feecd3);border:1px solid var(--border-strong,#114b5f33);font-weight:400;line-height:1.4;{{ rb.data.list }}">
-          <li style="margin:0 0 6px"><a href="https://huggingface.co/datasets/thesafetystack/the-safety-stack" target="_blank" rel="noopener">Dataset on Hugging Face</a></li>
-          <li style="margin:0 0 6px"><a href="https://github.com/thesafetystack/the-safety-stack-pipeline" target="_blank" rel="noopener">Pipeline source code</a></li>
-          <li style="margin:0"><a href="https://github.com/thesafetystack/the-safety-stack" target="_blank" rel="noopener">Taxonomies on GitHub</a></li>
+        <button type="button" onPointerDown="{{ rb.data.down }}" onClick="{{ rb.data.click }}" style="display:flex;align-items:center;gap:4px;height:44px;color:var(--heading,#114b5f);background:none;border:0;padding:0;margin:0;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer">Data &amp; code<span aria-hidden="true" style="font-size:10px;opacity:0.65">&#9662;</span></button>
+        <ul style="position:absolute;right:0;top:100%;margin:0;padding:6px;list-style:none;min-width:312px;background:var(--surface,#feecd3);border:1px solid var(--border-strong,#114b5f33);border-radius:var(--radius-md,6px);box-shadow:var(--shadow,none);font-weight:400;line-height:1.4;{{ rb.data.list }}">
+          <li style="margin:0"><a href="https://huggingface.co/datasets/thesafetystack/the-safety-stack" target="_blank" rel="noopener" class="site-drop-link"><span class="site-drop-title">Dataset on Hugging Face<span aria-hidden="true" class="site-drop-ext">&#8599;</span></span><span class="site-drop-desc">40k+ annotated documents, updated weekly</span></a></li>
+          <li style="margin:0"><a href="https://github.com/thesafetystack/the-safety-stack-pipeline" target="_blank" rel="noopener" class="site-drop-link"><span class="site-drop-title">Pipeline source code<span aria-hidden="true" class="site-drop-ext">&#8599;</span></span><span class="site-drop-desc">Collection and annotation pipeline on GitHub</span></a></li>
+          <li style="margin:0"><a href="https://github.com/thesafetystack/the-safety-stack" target="_blank" rel="noopener" class="site-drop-link"><span class="site-drop-title">Taxonomies<span aria-hidden="true" class="site-drop-ext">&#8599;</span></span><span class="site-drop-desc">Techniques, models and organisations on GitHub</span></a></li>
         </ul>
       </div>
       <a href="team.html" style="display:flex;align-items:center;height:44px;color:var(--heading,#114b5f);text-decoration:none;white-space:nowrap">Team</a>
@@ -1053,8 +1053,6 @@ class Component extends DCLogic {
     const rb = {};
     { const open = st.done && st.open === 'r-data';
       rb.data = Object.assign(this.boxHandlers('r-data', false), {list:S({opacity:open ? 1 : 0, visibility:open ? 'visible' : 'hidden'})}); }
-    { const open = st.done && st.open === 'r-explore';
-      rb.explore = Object.assign(this.boxHandlers('r-explore', false), {list:S({opacity:open ? 1 : 0, visibility:open ? 'visible' : 'hidden'})}); }
     { const open = st.done && st.open === 'r-menu';
       rb.menu = {toggle:() => this.setState({open:this.state.open === 'r-menu' ? null : 'r-menu'}), list:S({width:W + 'px', 'max-height':(V - 44) + 'px', visibility:open ? 'visible' : 'hidden'})}; }
 

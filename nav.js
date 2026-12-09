@@ -253,7 +253,7 @@
     .site-brand { font-family: var(--font-nav); font-size: 14px; font-weight: 700; letter-spacing: -0.015em; }
     .site-nav-wide { font-family: var(--font-nav); font-size: 13.5px; font-weight: 500; }
     .site-nav-wide > a, .site-nav-item > button { font-family: var(--font-nav); font-size: 13.5px; font-weight: 500; }
-    .site-nav-wide > a[aria-current="page"], .site-nav-item.current > button { box-shadow: inset 0 -2px 0 var(--accent); }
+    .site-nav-wide > a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--accent); }
     a { text-decoration-color: color-mix(in srgb, var(--link) 38%, transparent); text-underline-offset: 3px; }
     a:hover { text-decoration-color: currentColor; }
     h1, h2 { font-family: var(--font-display) !important; letter-spacing: -0.02em; }
@@ -299,15 +299,26 @@
     .site-nav-item { position: relative; display: flex; align-items: center; }
     .site-nav-item > button { cursor: pointer; }
     .site-nav-drop {
-      position: absolute; right: 0; top: 100%; margin: 0; padding: 10px 14px;
-      list-style: none; min-width: 230px; background: var(--surface);
+      position: absolute; right: 0; top: 100%; margin: 0; padding: 6px;
+      list-style: none; min-width: 312px; background: var(--surface);
       border: 1px solid var(--border-strong); border-radius: var(--radius-md);
       box-shadow: var(--shadow); font-weight: 400; line-height: 1.4;
       opacity: 0; visibility: hidden; transition: opacity 120ms ease;
     }
     .site-nav-item.open > .site-nav-drop { opacity: 1; visibility: visible; }
-    .site-nav-drop li { margin: 0 0 6px; }
-    .site-nav-drop li:last-child { margin-bottom: 0; }
+    .site-nav-drop li { margin: 0; }
+    .site-drop-link {
+      display: flex; flex-direction: column; gap: 1px;
+      padding: 7px 10px; border-radius: var(--radius-sm);
+      text-decoration: none !important; color: var(--heading) !important;
+    }
+    .site-drop-link:hover { background: var(--surface-2); }
+    .site-drop-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 13px; font-weight: 600; color: var(--heading);
+    }
+    .site-drop-ext { font-size: 11px; color: var(--muted); }
+    .site-drop-desc { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
     .site-theme-btn {
       display: inline-flex; align-items: center; justify-content: center;
       width: 30px; height: 30px; padding: 0; margin: 0;
@@ -333,7 +344,7 @@
     .site-menu-panel p.label { padding: 6px 0; }
     .site-menu-panel ul { list-style: none; margin: 0; padding: 0; }
     .site-menu-panel li a { display: block; padding: 9px 0; }
-    @media (max-width: 759px) {
+    @media (max-width: 839px) {
       .site-nav-wide { display: none; }
       .site-nav-narrow { display: flex; }
     }
@@ -425,19 +436,17 @@
   }
 
   const DATA_LINKS = [
-    ['https://huggingface.co/datasets/thesafetystack/the-safety-stack', 'Dataset on Hugging Face'],
-    ['https://github.com/thesafetystack/the-safety-stack-pipeline', 'Pipeline source code'],
-    ['https://github.com/thesafetystack/the-safety-stack', 'Taxonomies on GitHub'],
+    ['https://huggingface.co/datasets/thesafetystack/the-safety-stack', 'Dataset on Hugging Face', '40k+ annotated documents, updated weekly'],
+    ['https://github.com/thesafetystack/the-safety-stack-pipeline', 'Pipeline source code', 'Collection and annotation pipeline on GitHub'],
+    ['https://github.com/thesafetystack/the-safety-stack', 'Taxonomies', 'Techniques, models and organisations on GitHub'],
   ];
   const dataLis = DATA_LINKS
-    .map(([u, t]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`)
+    .map(([u, t, d]) => `<li><a href="${u}" target="_blank" rel="noopener" class="site-drop-link"><span class="site-drop-title">${t}<span aria-hidden="true" class="site-drop-ext">&#8599;</span></span><span class="site-drop-desc">${d}</span></a></li>`)
     .join('');
 
   const LOGO_SVG = '<svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true" style="display:block;flex:none"><polygon points="4,38 32,24 60,38 32,52" style="fill:var(--logo-slab);opacity:0.52"/><polygon points="4,28 32,14 60,28 32,42" style="fill:var(--logo-slab)"/><line x1="32" y1="4" x2="32" y2="60" style="stroke:var(--accent)" stroke-width="3.4" stroke-linecap="round"/></svg>';
   const styleQ = STYLE === 'brand' ? '?style=classic' : '';
   const pageHref = (name) => (CLEAN_URLS ? (name === 'index' ? '/' : '/' + name) : name + '.html') + styleQ;
-  const exploreLis = `<li><a href="${pageHref('stack')}" data-page="stack">The safety stack by lab</a></li>`
-    + `<li><a href="${pageHref('explorer')}" data-page="explorer">Dataset explorer</a></li>`;
   const SUN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
   const MOON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
 
@@ -446,13 +455,11 @@
   header.innerHTML = `
     <a href="${pageHref('index')}" class="site-brand">${LOGO_SVG}The Safety Stack</a>
     <nav class="site-nav-wide" aria-label="Primary">
+      <a href="${pageHref('stack')}" data-page="stack">Stack by lab</a>
+      <a href="${pageHref('explorer')}" data-page="explorer">Dataset explorer</a>
       <a href="${pageHref('why')}" data-page="why">Why Stack?</a>
-      <div class="site-nav-item" data-navbox="r-explore" data-page-group="stack explorer">
-        <button type="button" aria-expanded="false">Explore<span aria-hidden="true" style="font-size:10px;opacity:0.65">&#9662;</span></button>
-        <ul class="site-nav-drop">${exploreLis}</ul>
-      </div>
       <div class="site-nav-item" data-navbox="r-data">
-        <button type="button" aria-expanded="false">Data and code<span aria-hidden="true" style="font-size:10px;opacity:0.65">&#9662;</span></button>
+        <button type="button" aria-expanded="false">Data &amp; code<span aria-hidden="true" style="font-size:10px;opacity:0.65">&#9662;</span></button>
         <ul class="site-nav-drop">${dataLis}</ul>
       </div>
       <a href="${pageHref('team')}" data-page="team">Team</a>
@@ -462,10 +469,10 @@
       <button type="button" class="site-theme-btn" data-theme-toggle="1"></button>
       <button type="button" class="site-menu-btn" aria-expanded="false" aria-controls="site-mobile-menu">Menu</button>
       <div id="site-mobile-menu" class="site-menu-panel">
+        <p><a href="${pageHref('stack')}" data-page="stack">Stack by lab</a></p>
+        <p><a href="${pageHref('explorer')}" data-page="explorer">Dataset explorer</a></p>
         <p><a href="${pageHref('why')}" data-page="why">Why Stack?</a></p>
-        <p class="label">Explore</p>
-        <ul>${exploreLis}</ul>
-        <p class="label">Data and code</p>
+        <p class="label">Data &amp; code</p>
         <ul>${dataLis}</ul>
         <p><a href="${pageHref('team')}" data-page="team">Team</a></p>
       </div>
@@ -492,7 +499,6 @@
       if (a.getAttribute('data-page') === key) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
-    header.querySelectorAll('[data-page-group]').forEach((el) => el.classList.toggle('current', el.getAttribute('data-page-group').split(' ').indexOf(key) >= 0));
   }
   syncCurrentNav(currentKey);
 
@@ -548,6 +554,9 @@
 
   document.addEventListener('pointerdown', (e) => {
     if (openEl && !(e.target && e.target.closest && e.target.closest('[data-navbox]'))) setOpen(null);
+  });
+  window.addEventListener('blur', () => {
+    if (openEl) setOpen(null);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && openEl) {
@@ -830,12 +839,28 @@
   if (document.readyState === 'complete') scheduleWarm();
   else window.addEventListener('load', scheduleWarm, { once: true });
 
+  let explorerPreconnected = false;
+  function warmExplorerOrigin() {
+    if (explorerPreconnected) return;
+    explorerPreconnected = true;
+    const href = 'https://stack-model-explorer.gavento.workers.dev';
+    const link = document.createElement('link');
+    link.rel = 'preconnect';
+    link.href = href;
+    link.crossOrigin = 'anonymous';
+    document.head.appendChild(link);
+  }
+
   const onIntent = (e) => {
     const a = e.target && e.target.closest && e.target.closest('a[href]');
     if (!a || a.target === '_blank') return;
     let u;
     try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
     if (u.origin !== location.origin) return;
+    if (/(^|\/)explorer(\.html)?$/i.test(u.pathname.replace(/\/+$/, ''))) {
+      warmExplorerOrigin();
+      return;
+    }
     const key = pageKeyFromPath(u.pathname);
     if (!key) return;
     if (key !== currentKey) loadPage(key).catch(() => {});

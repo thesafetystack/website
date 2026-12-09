@@ -31,6 +31,11 @@
   .fp-return-btn{display:inline-flex;align-items:center;gap:8px;margin:16px 0 0;padding:8px 14px;border:1px solid var(--border-strong,#114b5f44);border-radius:var(--radius-sm,4px);background:var(--surface,#fff8ec);color:var(--heading,#114b5f);font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-size:12px;line-height:1.25;font-weight:500;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
   .fp-return-btn:hover{border-color:var(--link,#028090);background:var(--surface-2,#efeae0);color:var(--link,#028090)}
   .fp-return-btn:focus-visible{outline:2px solid var(--ring,#028090);outline-offset:2px}
+  .site-drop-link{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:var(--radius-sm,4px);text-decoration:none !important;color:var(--heading,#114b5f) !important}
+  .site-drop-link:hover{background:var(--surface-2,#ebe7de)}
+  .site-drop-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--heading,#114b5f)}
+  .site-drop-ext{font-size:11px;color:var(--muted,#4b6872)}
+  .site-drop-desc{display:block;font-size:11.5px;color:var(--muted,#4b6872);font-weight:400}
 </style>
 </helmet>
 <div ref="{{ scRef }}" data-scroller="1" tabindex="0" style="position:relative;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-anchor:none;background:var(--bg,#feecd3);color:var(--ink,#333);font-family:var(--font-prose,'IBM Plex Mono',ui-monospace,Menlo,monospace);{{ scStyle }}">
@@ -56,17 +61,14 @@
     <div data-box="r-menu" style="position:absolute;right:0;top:0;transition:opacity 300ms ease;{{ ribNav }}">
       <button type="button" onClick="{{ rb.menu.toggle }}" style="display:flex;align-items:center;height:44px;padding:0 20px;color:var(--heading,#114b5f);background:none;border:0;margin:0;font-size:13px;font-weight:700">Menu</button>
       <div style="position:absolute;right:0;top:44px;overflow-y:auto;background:var(--surface,#feecd3);border-top:1px solid var(--border,#114b5f33);border-bottom:1px solid var(--border-strong,#114b5f33);padding:4px 20px 18px;font-size:14px;line-height:1.4;{{ rb.menu.list }}">
+        <p style="margin:14px 0 2px;font-weight:700"><a href="stack.html" style="display:block;padding:6px 0;color:var(--heading,#114b5f);text-decoration:none">Stack by lab</a></p>
+        <p style="margin:14px 0 2px;font-weight:700"><a href="explorer.html" style="display:block;padding:6px 0;color:var(--heading,#114b5f);text-decoration:none">Dataset explorer</a></p>
         <p style="margin:14px 0 2px;font-weight:700"><a href="why.html" style="display:block;padding:6px 0;color:var(--heading,#114b5f);text-decoration:none">Why Stack?</a></p>
-        <p style="margin:14px 0 2px;padding:6px 0;font-weight:700;color:var(--heading,#114b5f)">Explore</p>
+        <p style="margin:14px 0 2px;padding:6px 0;font-weight:700;color:var(--heading,#114b5f)">Data &amp; code</p>
         <ul style="list-style:none;margin:0;padding:0">
-          <li><a href="stack.html" style="display:block;padding:9px 0">The safety stack by lab</a></li>
-          <li><a href="explorer.html" style="display:block;padding:9px 0">Dataset explorer</a></li>
-        </ul>
-        <p style="margin:14px 0 2px;padding:6px 0;font-weight:700;color:var(--heading,#114b5f)">Data and code</p>
-        <ul style="list-style:none;margin:0;padding:0">
-          <li><a href="https://huggingface.co/datasets/thesafetystack/the-safety-stack" target="_blank" rel="noopener" style="display:block;padding:9px 0">Dataset on Hugging Face</a></li>
-          <li><a href="https://github.com/thesafetystack/the-safety-stack-pipeline" target="_blank" rel="noopener" style="display:block;padding:9px 0">Pipeline source code</a></li>
-          <li><a href="https://github.com/thesafetystack/the-safety-stack" target="_blank" rel="noopener" style="display:block;padding:9px 0">Taxonomies on GitHub</a></li>
+          <li><a href="https://huggingface.co/datasets/thesafetystack/the-safety-stack" target="_blank" rel="noopener" class="site-drop-link" style="display:block;padding:9px 0"><span class="site-drop-title">Dataset on Hugging Face<span aria-hidden="true" class="site-drop-ext">&#8599;</span></span><span class="site-drop-desc">40k+ annotated documents, updated weekly</span></a></li>
+          <li><a href="https://github.com/thesafetystack/the-safety-stack-pipeline" target="_blank" rel="noopener" class="site-drop-link" style="display:block;padding:9px 0"><span class="site-drop-title">Pipeline source code<span aria-hidden="true" class="site-drop-ext">&#8599;</span></span><span class="site-drop-desc">Collection and annotation pipeline on GitHub</span></a></li>
+          <li><a href="https://github.com/thesafetystack/the-safety-stack" target="_blank" rel="noopener" class="site-drop-link" style="display:block;padding:9px 0"><span class="site-drop-title">Taxonomies<span aria-hidden="true" class="site-drop-ext">&#8599;</span></span><span class="site-drop-desc">Techniques, models and organisations on GitHub</span></a></li>
         </ul>
         <p style="margin:14px 0 2px;font-weight:700"><a href="team.html" style="display:block;padding:6px 0;color:var(--heading,#114b5f);text-decoration:none">Team</a></p>
       </div>
