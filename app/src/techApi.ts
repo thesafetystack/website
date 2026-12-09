@@ -7,12 +7,16 @@
 //   loadDocTechniques(id)      tdoc/<bucket>.json    the document page's "Safety techniques" section
 
 import { DataError, clearPrefetches, getData, getValidatedData, loadCore, loadDocs } from './api'
+import type { Core } from './contracts'
+import type { TechInitial } from './initialSnapshots'
+import { decodeTechInitial } from './initialSnapshots'
 import type { DocTechRows, TechDetail, TechDocBucket, Techniques } from './techContracts'
 import { TechDocBucketSchema, TechniquesSchema, decodeTechsChunk, parseTechsChunkWire } from './techContracts'
 import { bucketOf } from './shard'
 
 let techniquesPromise: Promise<Techniques> | null = null
 let rowsPromise: Promise<DocTechRows[]> | null = null
+let techInitialPromise: Promise<TechInitial | null> | null = null
 const tdocBuckets = new Map<string, Promise<TechDocBucket>>()
 
 type Progress = (loaded: number, total: number) => void
@@ -137,10 +141,23 @@ export async function loadDocTechniques(id: string): Promise<TechDetail> {
   return detail
 }
 
+/** Optional precomputed Techniques snapshot (`tech-initial.json`) for instant first render while
+ *  `docs/<k>.json` and `techs/<k>.json` load in the background. Returns `null` if unavailable. */
+export function loadTechInitial(core: Core, techniques: Techniques): Promise<TechInitial | null> {
+  if (!techInitialPromise) {
+    techInitialPromise = getValidatedData('tech-initial.json', (raw) => {
+      const decoded = decodeTechInitial(raw, core, techniques)
+      return decoded ? { ok: true, data: decoded } : { ok: false, error: 'mismatch' }
+    }).catch(() => null)
+  }
+  return techInitialPromise
+}
+
 /** Test seam: drops every cached promise of this file (api.ts `resetDataCache` covers the others). */
 export function resetTechCache(): void {
   techniquesPromise = null
   rowsPromise = null
   rowsProgress = null
+  techInitialPromise = null
   tdocBuckets.clear()
 }

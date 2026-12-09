@@ -15,30 +15,52 @@ export interface YearRange {
   includeUndated: boolean
 }
 
-const YEAR_RE = /^(\d{4})(?:-|$)/
-
 /** Four-digit publication year of a document row, or null when undated / unparseable. */
 export function docYear(d: Pick<DocRow, 'd'>): number | null {
-  if (!d.d) return null
-  const m = YEAR_RE.exec(d.d)
-  return m ? Number(m[1]) : null
+  const s = d.d
+  if (!s || s.length < 4) return null
+  if (s.length > 4 && s.charCodeAt(4) !== 45) return null
+  const c0 = s.charCodeAt(0) - 48
+  const c1 = s.charCodeAt(1) - 48
+  const c2 = s.charCodeAt(2) - 48
+  const c3 = s.charCodeAt(3) - 48
+  if ((c0 | c1 | c2 | c3) < 0 || c0 > 9 || c1 > 9 || c2 > 9 || c3 > 9) return null
+  return c0 * 1000 + c1 * 100 + c2 * 10 + c3
+}
+
+// Per-corpus cache of parsed integer years (-1 when undated), so repeated year-slider drags scan a
+// flat Int16Array in < 0.5 ms instead of re-parsing 45,000 date strings on every drag frame.
+const yearsCache = new WeakMap<readonly Pick<DocRow, 'd'>[], Int16Array>()
+
+function yearsOf(docs: readonly Pick<DocRow, 'd'>[]): Int16Array {
+  let arr = yearsCache.get(docs)
+  if (!arr || arr.length !== docs.length) {
+    arr = new Int16Array(docs.length)
+    for (let i = 0; i < docs.length; i++) {
+      const y = docYear(docs[i])
+      arr[i] = y === null ? -1 : y
+    }
+    yearsCache.set(docs, arr)
+  }
+  return arr
 }
 
 /** Min/max publication year and count of undated documents in the corpus. Null when no doc has a year. */
 export function yearBounds(docs: readonly Pick<DocRow, 'd'>[]): YearBounds | null {
-  let min = Infinity
-  let max = -Infinity
+  const years = yearsOf(docs)
+  let min = 32767
+  let max = -1
   let undated = 0
-  for (const d of docs) {
-    const y = docYear(d)
-    if (y === null) {
+  for (let i = 0; i < years.length; i++) {
+    const y = years[i]
+    if (y < 0) {
       undated += 1
     } else {
       if (y < min) min = y
       if (y > max) max = y
     }
   }
-  if (!Number.isFinite(min)) return null
+  if (max < 0) return null
   return { min, max, undated }
 }
 
@@ -75,7 +97,16 @@ export function filterByYear<T extends Pick<DocRow, 'd'>>(
   if (!bounds || !range) return docs
   const r = clampYearRange(range, bounds)
   if (!isYearFiltered(r, bounds)) return docs
-  return docs.filter((d) => matchesYearRange(d, r))
+  const years = yearsOf(docs)
+  const out: T[] = []
+  const from = r.from
+  const to = r.to
+  const incUndated = r.includeUndated
+  for (let i = 0; i < docs.length; i++) {
+    const y = years[i]
+    if (y < 0 ? incUndated : y >= from && y <= to) out.push(docs[i])
+  }
+  return out
 }
 
 /** Filter `docs` and a 1-to-1 aligned array (e.g. `techRows`) in lockstep so indices stay matched. */
@@ -88,11 +119,16 @@ export function filterAlignedByYear<D extends Pick<DocRow, 'd'>, A>(
   if (!bounds || !range) return { docs, aligned }
   const r = clampYearRange(range, bounds)
   if (!isYearFiltered(r, bounds)) return { docs, aligned }
+  const years = yearsOf(docs)
   const outDocs: D[] = []
   const outAligned: A[] = []
   const n = Math.min(docs.length, aligned.length)
+  const from = r.from
+  const to = r.to
+  const incUndated = r.includeUndated
   for (let i = 0; i < n; i++) {
-    if (matchesYearRange(docs[i], r)) {
+    const y = years[i]
+    if (y < 0 ? incUndated : y >= from && y <= to) {
       outDocs.push(docs[i])
       outAligned.push(aligned[i])
     }

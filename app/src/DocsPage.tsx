@@ -6,7 +6,7 @@
 // Row rendering and windowing live in DocList — this file is the filter logic (`filterDocs`, pure and
 // tested) and its controls.
 
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { DocList, orgNameMap } from './DocList'
 import type { Core, DocRow } from './contracts'
 import { useDocumentTitle } from './PageFurniture'
@@ -142,11 +142,13 @@ export function DocsPage({
 
   const bounds = useMemo(() => yearBounds(docs), [docs])
   const activeYear = yearRange !== undefined ? yearRange : localYear
+  const deferredYear = useDeferredValue(activeYear)
+  const deferredFilters = useDeferredValue(f)
   const setYear = (next: YearRange) => {
     if (onYearRangeChange) onYearRangeChange(next)
     else setLocalYear(next)
   }
-  const yearDocs = useMemo(() => filterByYear(docs, activeYear, bounds), [docs, activeYear, bounds])
+  const yearDocs = useMemo(() => filterByYear(docs, deferredYear, bounds), [docs, deferredYear, bounds])
 
   const vocab = useMemo(() => buildVocabIndex(core), [core])
   const orgName = useMemo(() => orgNameMap(core), [core])
@@ -177,8 +179,8 @@ export function DocsPage({
   // A half-typed organisation id does not filter (the line below the controls says it is not an id),
   // as a half-typed model id does not: an empty list while typing reads as "no such documents".
   const filtered = useMemo(
-    () => filterDocs(yearDocs, { ...f, org: core.orgs[f.org] ? f.org : '' }, vocab, closure),
-    [yearDocs, f, vocab, closure, core],
+    () => filterDocs(yearDocs, { ...deferredFilters, org: core.orgs[deferredFilters.org] ? deferredFilters.org : '' }, vocab, closure),
+    [yearDocs, deferredFilters, vocab, closure, core],
   )
 
   const selected = f.node ? vocab.byId.get(f.node) : undefined

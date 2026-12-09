@@ -18,6 +18,7 @@ import { nodeLabel } from './vocab'
 export function MatrixDrawer({
   core,
   docs,
+  docsProgress,
   axis,
   cell,
   rowId,
@@ -28,7 +29,8 @@ export function MatrixDrawer({
   onClose,
 }: {
   core: Core
-  docs: readonly DocRow[]
+  docs: readonly DocRow[] | null
+  docsProgress?: { loaded: number; total: number } | null
   axis: ColumnAxis
   cell: MatrixCell
   rowId: string
@@ -39,7 +41,7 @@ export function MatrixDrawer({
   onClose: () => void
 }) {
   const rows = useMemo(
-    () => cellDocs(docs, vocab, axis, core, rowId, colKey),
+    () => (docs ? cellDocs(docs, vocab, axis, core, rowId, colKey) : null),
     [docs, vocab, axis, core, rowId, colKey],
   )
   const orgName = useMemo(() => orgNameMap(core), [core])
@@ -51,7 +53,7 @@ export function MatrixDrawer({
       data-drawer=""
       data-row={rowId}
       data-col={colKey}
-      data-count={rows.length}
+      data-count={rows ? rows.length : cell.docs}
     >
       <button className="mclose btn outline" type="button" onClick={onClose}>
         Close
@@ -70,13 +72,22 @@ export function MatrixDrawer({
         <RoleBadges roles={cell.roles} showStrength />
         <span className="muted"> highest strength per role over the cell</span>
       </div>
-      {rows.length !== cell.docs ? (
-        <div className="warn">
-          The cell counts {cell.docs.toLocaleString()} documents but {rows.length.toLocaleString()} were
-          found for it.
+      {rows === null ? (
+        <div className="loading" role="status">
+          Loading document list…
+          {docsProgress && docsProgress.total > 0 ? ` ${docsProgress.loaded} of ${docsProgress.total} parts` : null}
         </div>
-      ) : null}
-      <DocList rows={rows} vocab={vocab} orgName={orgName} height="fill" empty="This cell holds no documents." />
+      ) : (
+        <>
+          {rows.length !== cell.docs ? (
+            <div className="warn">
+              The cell counts {cell.docs.toLocaleString()} documents but {rows.length.toLocaleString()} were
+              found for it.
+            </div>
+          ) : null}
+          <DocList rows={rows} vocab={vocab} orgName={orgName} height="fill" empty="This cell holds no documents." />
+        </>
+      )}
     </aside>
   )
 }

@@ -18,13 +18,14 @@
 // `data-count`, its document rows `data-doc-row` and technique chips `data-tech-chip`.
 
 import type { CSSProperties } from 'react'
-import { useEffect, useMemo, useState } from 'react'
-import { DataError } from './api'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { DataError, hasInitialSnapshots } from './api'
 import type { Core, DocRow, Docs } from './contracts'
+import type { TechInitial } from './initialSnapshots'
 import { compact } from './matrix'
 import { HowToRead, LabelsNote, useDocumentTitle } from './PageFurniture'
 import { cellStyle, paintDensity } from './palette'
-import { loadTechniques, loadTechRows } from './techApi'
+import { loadTechInitial, loadTechniques, loadTechRows } from './techApi'
 import type { DocTechRows, Techniques } from './techContracts'
 import type { ColumnSet, Rule, TechCellDoc, TechColumn, TechFold, TechNode, TechTree, TopLevel, VisibleRow } from './techniques'
 import {
@@ -54,29 +55,50 @@ export const EMPTY_CELL_TEXT = 'no documents were found in this release'
 export function TechniquesPage({
   core,
   docs,
+  docsProgress,
   yearRange,
   onYearRangeChange,
 }: {
   core: Core
-  docs: Docs
+  docs: Docs | null
+  docsProgress?: { loaded: number; total: number } | null
   yearRange?: YearRange | null
   onYearRangeChange?: (next: YearRange) => void
 }) {
   useDocumentTitle('Techniques')
-  const [data, setData] = useState<{ techniques: Techniques; rows: DocTechRows[] } | null>(null)
+  const [techniques, setTechniques] = useState<Techniques | null>(null)
+  const [techInitial, setTechInitial] = useState<TechInitial | null>(null)
+  const [rows, setRows] = useState<DocTechRows[] | null>(null)
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null)
   const [error, setError] = useState<unknown>(null)
 
   useEffect(() => {
     let live = true
-    Promise.all([loadTechniques(), loadTechRows((loaded, total) => live && setProgress({ loaded, total }))]).then(
-      ([techniques, rows]) => live && setData({ techniques, rows }),
+    loadTechniques().then(
+      (t) => {
+        if (!live) return
+        setTechniques(t)
+        if (hasInitialSnapshots()) {
+          loadTechInitial(core, t).then((snap) => {
+            if (live) setTechInitial(snap)
+            loadTechRows((loaded, total) => live && setProgress({ loaded, total })).then(
+              (r) => live && setRows(r),
+              (e) => live && setError(e),
+            )
+          })
+        } else {
+          loadTechRows((loaded, total) => live && setProgress({ loaded, total })).then(
+            (r) => live && setRows(r),
+            (e) => live && setError(e),
+          )
+        }
+      },
       (e) => live && setError(e),
     )
     return () => {
       live = false
     }
-  }, [])
+  }, [core])
 
   if (error) {
     return (
@@ -90,11 +112,16 @@ export function TechniquesPage({
       </div>
     )
   }
-  if (!data) {
+  const canRender = techniques !== null && ((docs !== null && rows !== null) || techInitial !== null)
+  if (!canRender) {
     return (
       <div className="loading" role="status">
         Loading the technique rows…
-        {progress && progress.total > 0 ? ` ${progress.loaded} of ${progress.total} parts` : null}
+        {progress && progress.total > 0
+          ? ` ${progress.loaded} of ${progress.total} parts`
+          : docsProgress && docsProgress.total > 0
+            ? ` ${docsProgress.loaded} of ${docsProgress.total} parts`
+            : null}
       </div>
     )
   }
@@ -102,8 +129,10 @@ export function TechniquesPage({
     <TechniquesView
       core={core}
       docs={docs}
-      techniques={data.techniques}
-      techRows={data.rows}
+      techniques={techniques}
+      techRows={rows}
+      initialSnapshot={techInitial}
+      techProgress={progress ?? docsProgress}
       yearRange={yearRange}
       onYearRangeChange={onYearRangeChange}
     />
@@ -116,14 +145,18 @@ export function TechniquesView({
   docs,
   techniques,
   techRows,
+  initialSnapshot,
+  techProgress,
   initial = {},
   yearRange,
   onYearRangeChange,
 }: {
   core: Core
-  docs: Docs
+  docs: Docs | null
   techniques: Techniques
-  techRows: readonly DocTechRows[]
+  techRows: readonly DocTechRows[] | null
+  initialSnapshot?: TechInitial | null
+  techProgress?: { loaded: number; total: number } | null
   /** starting state (the defaults are what a reader gets; tests render the other settings) */
   initial?: { level?: TopLevel; set?: ColumnSet; rule?: Rule; expanded?: string[]; yearRange?: YearRange | null }
   yearRange?: YearRange | null
@@ -138,27 +171,36 @@ export function TechniquesView({
   const [localYear, setLocalYear] = useState<YearRange | null>(initial.yearRange ?? null)
   const [sel, openCell, closeCell] = useDrawerHistory<{ row: string; col: number }>()
 
-  const bounds = useMemo(() => yearBounds(docs), [docs])
+  const bounds = useMemo(() => (docs ? yearBounds(docs) : (initialSnapshot?.bounds ?? null)), [docs, initialSnapshot])
   const activeYear = yearRange !== undefined ? yearRange : localYear
+  const deferredYear = useDeferredValue(activeYear)
   const setYear = (next: YearRange) => {
     if (onYearRangeChange) onYearRangeChange(next)
     else setLocalYear(next)
     closeCell()
   }
   const filtered = useMemo(
-    () => filterAlignedByYear(docs, techRows, activeYear, bounds),
-    [docs, techRows, activeYear, bounds],
+    () => (docs && techRows ? filterAlignedByYear(docs, techRows, deferredYear, bounds) : null),
+    [docs, techRows, deferredYear, bounds],
   )
-  const yearActive = bounds !== null && activeYear !== null && isYearFiltered(clampYearRange(activeYear, bounds), bounds)
-  const yearLabel = bounds !== null && activeYear !== null ? formatYearRange(clampYearRange(activeYear, bounds)) : ''
+  const yearActive =
+    bounds !== null && deferredYear !== null && isYearFiltered(clampYearRange(deferredYear, bounds), bounds)
+  const yearLabel =
+    bounds !== null && deferredYear !== null ? formatYearRange(clampYearRange(deferredYear, bounds)) : ''
   const emptyCellText = yearActive ? `no documents published ${yearLabel} were found in this release` : EMPTY_CELL_TEXT
 
   const vocab = useMemo(() => buildVocabIndex(core), [core])
   const tree = useMemo(() => buildTechTree(techniques), [techniques])
   const cols = useMemo(() => techColumns(techniques, set), [techniques, set])
+  const foldKey = `${set}|${rule}` as const
   const fold = useMemo(
-    () => techFold(core, vocab, filtered.docs, filtered.aligned, techniques, set, rule),
-    [core, vocab, filtered.docs, filtered.aligned, techniques, set, rule],
+    () =>
+      !yearActive && initialSnapshot && !filtered
+        ? initialSnapshot.folds[foldKey]
+        : filtered
+          ? techFold(core, vocab, filtered.docs, filtered.aligned, techniques, set, rule)
+          : initialSnapshot!.folds[foldKey],
+    [yearActive, initialSnapshot, filtered, foldKey, core, vocab, techniques, set, rule],
   )
   const rows = useMemo(() => visibleRows(tree, level, expanded, fold.rowTotal), [tree, level, expanded, fold])
   // The shading's top end leaves the three kind rows out: they are unions over a whole kind and would
@@ -315,8 +357,9 @@ export function TechniquesView({
 
       {sel && fold.get(sel.row, sel.col) > 0 ? (
         <TechDrawer
-          docs={filtered.docs}
-          techRows={filtered.aligned}
+          docs={filtered?.docs ?? null}
+          techRows={filtered?.aligned ?? null}
+          techProgress={techProgress}
           tree={tree}
           techniques={techniques}
           vocab={vocab}
@@ -539,6 +582,7 @@ export function TechHowToRead({ core, techniques }: { core: Core; techniques: Te
 function TechDrawer({
   docs,
   techRows,
+  techProgress,
   tree,
   techniques,
   vocab,
@@ -550,8 +594,9 @@ function TechDrawer({
   count,
   onClose,
 }: {
-  docs: readonly DocRow[]
-  techRows: readonly DocTechRows[]
+  docs: readonly DocRow[] | null
+  techRows: readonly DocTechRows[] | null
+  techProgress?: { loaded: number; total: number } | null
   tree: TechTree
   techniques: Techniques
   vocab: VocabIndex
@@ -565,7 +610,7 @@ function TechDrawer({
 }) {
   const node = tree.nodes.get(rowKey) as TechNode
   const items = useMemo(
-    () => techCellDocs(docs, techRows, tree, columnResolver(vocab, set, cols), rule, rowKey, col),
+    () => (docs && techRows ? techCellDocs(docs, techRows, tree, columnResolver(vocab, set, cols), rule, rowKey, col) : null),
     [docs, techRows, tree, vocab, set, cols, rule, rowKey, col],
   )
   const ruleDef = RULES.find((r) => r.key === rule) ?? RULES[0]
@@ -577,7 +622,7 @@ function TechDrawer({
       data-row={node.id}
       data-row-level={node.level}
       data-col={cols[col].key}
-      data-count={items.length}
+      data-count={items ? items.length : count}
     >
       <button className="mclose btn outline" type="button" onClick={onClose}>
         Close
@@ -592,13 +637,22 @@ function TechDrawer({
         technique of this {node.level}. {ruleDef.label}: {ruleDef.note}. The chips name the
         techniques of the row each document carries.
       </div>
-      {items.length !== count ? (
-        <div className="warn">
-          The cell counts {count.toLocaleString('en')} documents but {items.length.toLocaleString('en')} were
-          found for it.
+      {items === null ? (
+        <div className="loading" role="status">
+          Loading document list…
+          {techProgress && techProgress.total > 0 ? ` ${techProgress.loaded} of ${techProgress.total} parts` : null}
         </div>
-      ) : null}
-      <TechDocList items={items} techniques={techniques} />
+      ) : (
+        <>
+          {items.length !== count ? (
+            <div className="warn">
+              The cell counts {count.toLocaleString('en')} documents but {items.length.toLocaleString('en')} were
+              found for it.
+            </div>
+          ) : null}
+          <TechDocList items={items} techniques={techniques} />
+        </>
+      )}
     </aside>
   )
 }

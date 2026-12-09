@@ -20,6 +20,8 @@ import {
   parseDocsChunkWire,
 } from './contracts'
 import type { AuthorBucket, Core, DocBucket, DocDetail, DocRow, Verify } from './contracts'
+import type { MatrixInitial } from './initialSnapshots'
+import { decodeMatrixInitial } from './initialSnapshots'
 import { bucketOf } from './shard'
 
 const DATA_BASE = `${import.meta.env.BASE_URL}data/`
@@ -76,6 +78,12 @@ export function clearPrefetches(prefix?: string): void {
     return
   }
   for (const k of prefetched.keys()) if (k.startsWith(prefix)) prefetched.delete(k)
+}
+
+/** True when the production build generated precomputed `matrix-initial.json` and `tech-initial.json`
+ *  alongside `data/core.json`. False in tests and data-free dev builds so missing files are never fetched. */
+export function hasInitialSnapshots(): boolean {
+  return String(import.meta.env.VITE_HAS_INITIAL ?? '') === '1'
 }
 
 /** Known docs shard count for boot prefetching: build-time constant when data was bundled at build
@@ -164,6 +172,7 @@ function fmt(i: z.ZodIssue): string {
 let corePromise: Promise<Core> | null = null
 let docsPromise: Promise<DocRow[]> | null = null
 let verifyPromise: Promise<Verify> | null = null
+let matrixInitialPromise: Promise<MatrixInitial | null> | null = null
 const docBuckets = new Map<string, Promise<DocBucket>>()
 const authorBuckets = new Map<string, Promise<AuthorBucket>>()
 
@@ -312,12 +321,24 @@ export async function loadAuthorDocs(name: string): Promise<string[]> {
   return Object.prototype.hasOwnProperty.call(bucket, name) ? bucket[name] : []
 }
 
+/** Optional precomputed Models snapshot (`matrix-initial.json`) for instant first render while
+ *  `docs/<k>.json` downloads in the background. Returns `null` if unavailable or mismatched. */
+export function loadMatrixInitial(core: Core): Promise<MatrixInitial | null> {
+  if (!matrixInitialPromise) {
+    matrixInitialPromise = fetchJson('matrix-initial.json')
+      .then((raw) => decodeMatrixInitial(raw, core))
+      .catch(() => null)
+  }
+  return matrixInitialPromise
+}
+
 /** Test seam and dev escape hatch: drops every cached promise so the next load refetches. */
 export function resetDataCache(): void {
   corePromise = null
   docsPromise = null
   docsProgress = null
   verifyPromise = null
+  matrixInitialPromise = null
   docBuckets.clear()
   authorBuckets.clear()
   prefetched.clear()

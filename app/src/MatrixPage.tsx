@@ -16,10 +16,11 @@
 // `data-row` and `data-total`; each cell `data-row`, `data-col` and `data-count`.
 
 import type { CSSProperties } from 'react'
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { MatrixDrawer } from './MatrixDrawer'
 import { RoleBadge } from './RoleBadge'
 import type { Core, Docs } from './contracts'
+import type { MatrixInitial } from './initialSnapshots'
 import type { ColumnAxis, ColumnDef, LensKey, MatrixCell, MatrixRow } from './matrix'
 import {
   LENSES,
@@ -74,11 +75,15 @@ const AXES: { key: ColumnAxis; label: string; intro: string; note: string }[] = 
 export function MatrixPage({
   core,
   docs,
+  initialSnapshot,
+  docsProgress,
   yearRange,
   onYearRangeChange,
 }: {
   core: Core
-  docs: Docs
+  docs: Docs | null
+  initialSnapshot?: MatrixInitial | null
+  docsProgress?: { loaded: number; total: number } | null
   yearRange?: YearRange | null
   onYearRangeChange?: (next: YearRange) => void
 }) {
@@ -89,30 +94,56 @@ export function MatrixPage({
   const [localYear, setLocalYear] = useState<YearRange | null>(null)
   const [sel, openCell, closeCell] = useDrawerHistory<{ row: string; col: string }>()
 
-  const bounds = useMemo(() => yearBounds(docs), [docs])
+  const bounds = useMemo(() => (docs ? yearBounds(docs) : (initialSnapshot?.bounds ?? null)), [docs, initialSnapshot])
   const activeYear = yearRange !== undefined ? yearRange : localYear
+  const deferredYear = useDeferredValue(activeYear)
   const setYear = (next: YearRange) => {
     if (onYearRangeChange) onYearRangeChange(next)
     else setLocalYear(next)
     closeCell()
   }
-  const filteredDocs = useMemo(() => filterByYear(docs, activeYear, bounds), [docs, activeYear, bounds])
-  const yearActive = bounds !== null && activeYear !== null && isYearFiltered(clampYearRange(activeYear, bounds), bounds)
-  const yearLabel = bounds !== null && activeYear !== null ? formatYearRange(clampYearRange(activeYear, bounds)) : ''
+  const filteredDocs = useMemo(
+    () => (docs ? filterByYear(docs, deferredYear, bounds) : null),
+    [docs, deferredYear, bounds],
+  )
+  const yearActive =
+    bounds !== null && deferredYear !== null && isYearFiltered(clampYearRange(deferredYear, bounds), bounds)
+  const yearLabel =
+    bounds !== null && deferredYear !== null ? formatYearRange(clampYearRange(deferredYear, bounds)) : ''
+  const useInitial = Boolean(initialSnapshot && !yearActive && !docs)
 
   const vocab = useMemo(() => buildVocabIndex(core), [core])
-  const stats = useMemo(() => nodeStats(filteredDocs, vocab), [filteredDocs, vocab])
-  const drift = useMemo(() => unknownNodes(filteredDocs, vocab), [filteredDocs, vocab])
+  const stats = useMemo(
+    () => (useInitial ? initialSnapshot!.stats : filteredDocs ? nodeStats(filteredDocs, vocab) : (initialSnapshot?.stats ?? new Map<string, number>())),
+    [useInitial, initialSnapshot, filteredDocs, vocab],
+  )
+  const drift = useMemo(() => (docs ? unknownNodes(docs, vocab) : []), [docs, vocab])
 
   const rows = useMemo(() => buildRows(vocab, stats, expanded), [vocab, stats, expanded])
   const cols = useMemo(() => axisColumns(axis, core), [axis, core])
-  const agg = useMemo(() => buildAggregate(filteredDocs, vocab, axis, core), [filteredDocs, vocab, axis, core])
+  const agg = useMemo(
+    () =>
+      useInitial
+        ? initialSnapshot!.agg[axis]
+        : filteredDocs
+          ? buildAggregate(filteredDocs, vocab, axis, core)
+          : (initialSnapshot?.agg[axis] ?? { cells: new Map(), rowKeys: [], colKeys: [], get: () => undefined }),
+    [useInitial, initialSnapshot, filteredDocs, vocab, axis, core],
+  )
   const max = useMemo(() => cellMax(agg, rows), [agg, rows])
   const paint = useMemo(() => lensFor(lens, max), [lens, max])
-  const withModels = useMemo(
-    () => (yearActive ? filteredDocs.filter((d) => Object.keys(d.r).length > 0).length : core.counts.with_models),
-    [yearActive, filteredDocs, core.counts.with_models],
-  )
+  const docCount = filteredDocs ? filteredDocs.length : core.counts.docs
+  const withModels = useMemo(() => {
+    if (!yearActive || !filteredDocs) return core.counts.with_models
+    let n = 0
+    for (let i = 0; i < filteredDocs.length; i++) {
+      for (const _ in filteredDocs[i].r) {
+        n += 1
+        break
+      }
+    }
+    return n
+  }, [yearActive, filteredDocs, core.counts.with_models])
 
   const expandable = useMemo(() => expandableRows(vocab, stats), [vocab, stats])
   const allExpanded = expandable.size > 0 && expanded.size >= expandable.size
@@ -129,7 +160,10 @@ export function MatrixPage({
   const axisNote = AXES.find((a) => a.key === axis)?.note ?? ''
   // Columns with nothing in them stay on screen (an organisation column with no document IS the
   // finding) but are drawn back, so the reader can tell "empty" from "not asked about".
-  const emptyCols = new Set(cols.filter((c) => !hasAnyDoc(agg, c.key)).map((c) => c.key))
+  const emptyCols = useMemo(
+    () => new Set(cols.filter((c) => !hasAnyDoc(agg, c.key)).map((c) => c.key)),
+    [cols, agg],
+  )
 
   return (
     <div className="matrixpage">
@@ -250,7 +284,7 @@ export function MatrixPage({
       </div>
       <div className="fstat mxfoot">
         {rows.length.toLocaleString()} {rows.length === 1 ? 'row' : 'rows'} · {cols.length}{' '}
-        {cols.length === 1 ? 'column' : 'columns'} · {filteredDocs.length.toLocaleString()} documents
+        {cols.length === 1 ? 'column' : 'columns'} · {docCount.toLocaleString()} documents
         {yearActive ? ` (${yearLabel})` : ''}, {withModels.toLocaleString()} with a model
       </div>
 
@@ -275,6 +309,7 @@ export function MatrixPage({
         <MatrixDrawer
           core={core}
           docs={filteredDocs}
+          docsProgress={docsProgress}
           axis={axis}
           cell={selCell}
           rowId={sel.row}

@@ -16,14 +16,17 @@ import { SiteFooter, SiteHeader, useDocumentTitle } from './PageFurniture'
 import { PersonPage } from './PersonPage'
 import { TechniquesPage } from './TechniquesPage'
 import { VerifyPage } from './VerifyPage'
-import { loadCore, loadDocs, loadVerify } from './api'
+import { hasInitialSnapshots, loadCore, loadDocs, loadMatrixInitial, loadVerify } from './api'
 import type { Core, Docs, Verify } from './contracts'
+import type { MatrixInitial } from './initialSnapshots'
+import { loadTechInitial, loadTechniques } from './techApi'
 import type { Route } from './useHash'
 import { parseRoute, routeNeeds, useHash } from './useHash'
 import type { YearRange } from './yearFilter'
 
 export default function App() {
   const [core, setCore] = useState<Core | null>(null)
+  const [matrixInitial, setMatrixInitial] = useState<MatrixInitial | null>(null)
   const [docs, setDocs] = useState<Docs | null>(null)
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null)
   const [verify, setVerify] = useState<Verify | null>(null)
@@ -32,15 +35,51 @@ export default function App() {
   const hash = useHash()
   const route = parseRoute(hash)
   const needs = routeNeeds(route)
+  const useInstant = hasInitialSnapshots()
 
   useEffect(() => {
     loadCore().then(setCore, (e) => setError(String(e)))
   }, [])
 
+  // On Models / Techniques with precomputed snapshots: fetch the tiny (~60 KB / ~20 KB) initial
+  // snapshot first so the table renders immediately, then kick off the 11 MB docs chunks in the
+  // background without competing for first-paint bandwidth.
   useEffect(() => {
-    if (needs.docs)
-      loadDocs((loaded, total) => setProgress({ loaded, total })).then(setDocs, (e) => setError(String(e)))
-  }, [needs.docs])
+    if (!core || !useInstant || docs) return
+    if (route.view !== 'matrix' && route.view !== 'techniques') return
+    let live = true
+    const startDocs = () =>
+      loadDocs((loaded, total) => live && setProgress({ loaded, total })).then(
+        (d) => live && setDocs(d),
+        (e) => live && setError(String(e)),
+      )
+    if (route.view === 'matrix') {
+      if (matrixInitial) {
+        startDocs()
+      } else {
+        loadMatrixInitial(core).then((snap) => {
+          if (live && snap) setMatrixInitial(snap)
+          startDocs()
+        })
+      }
+    } else {
+      loadTechniques()
+        .then((t) => loadTechInitial(core, t))
+        .catch(() => null)
+        .finally(() => {
+          if (live) startDocs()
+        })
+    }
+    return () => {
+      live = false
+    }
+  }, [core, useInstant, route.view, matrixInitial, docs])
+
+  useEffect(() => {
+    if (!needs.docs) return
+    if (useInstant && (route.view === 'matrix' || route.view === 'techniques') && !docs) return
+    loadDocs((loaded, total) => setProgress({ loaded, total })).then(setDocs, (e) => setError(String(e)))
+  }, [needs.docs, useInstant, route.view, docs])
 
   useEffect(() => {
     if (needs.verify) loadVerify().then(setVerify, (e) => setError(String(e)))
@@ -59,6 +98,7 @@ export default function App() {
           <RouteView
             core={core}
             docs={docs}
+            matrixInitial={matrixInitial}
             progress={progress}
             verify={verify}
             route={route}
@@ -118,6 +158,7 @@ function LoadError({ detail }: { detail: string }) {
 function RouteView({
   core,
   docs,
+  matrixInitial,
   progress,
   verify,
   route,
@@ -126,23 +167,34 @@ function RouteView({
 }: {
   core: Core
   docs: Docs | null
+  matrixInitial: MatrixInitial | null
   progress: { loaded: number; total: number } | null
   verify: Verify | null
   route: Route
   yearRange: YearRange | null
   onYearRangeChange: (next: YearRange) => void
 }) {
-  // The gate: a route that needs the document rows or verify.json renders a loading note until they
-  // arrive, so every page below can take a non-null value and stop re-checking. The casts below are
-  // that guarantee restated for the typechecker, which cannot see through `routeNeeds`.
+  // Models and Techniques can render immediately from precomputed initial snapshots while `docs`
+  // downloads in the background; every other docs-needing route gates on `docs` directly.
   const needs = routeNeeds(route)
-  if (needs.docs && !docs) return <LoadingDocs progress={progress} />
+  const instantMatrix = route.view === 'matrix' && matrixInitial !== null
+  const instantTech = route.view === 'techniques' && hasInitialSnapshots()
+  if (needs.docs && !docs && !instantMatrix && !instantTech) return <LoadingDocs progress={progress} />
   if (needs.verify && !verify) return <div className="loading">Loading data quality…</div>
   const rows = docs as Docs
 
   switch (route.view) {
     case 'matrix':
-      return <MatrixPage core={core} docs={rows} yearRange={yearRange} onYearRangeChange={onYearRangeChange} />
+      return (
+        <MatrixPage
+          core={core}
+          docs={docs}
+          initialSnapshot={matrixInitial}
+          docsProgress={progress}
+          yearRange={yearRange}
+          onYearRangeChange={onYearRangeChange}
+        />
+      )
     case 'docs':
       return <DocsPage core={core} docs={rows} yearRange={yearRange} onYearRangeChange={onYearRangeChange} />
     case 'doc':
@@ -156,7 +208,15 @@ function RouteView({
     case 'verify':
       return <VerifyPage core={core} verify={verify as Verify} />
     case 'techniques':
-      return <TechniquesPage core={core} docs={rows} yearRange={yearRange} onYearRangeChange={onYearRangeChange} />
+      return (
+        <TechniquesPage
+          core={core}
+          docs={docs}
+          docsProgress={progress}
+          yearRange={yearRange}
+          onYearRangeChange={onYearRangeChange}
+        />
+      )
     case 'notfound':
       return (
         <NotFound
