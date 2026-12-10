@@ -1,0 +1,511 @@
+/* The explorer's shared stylesheet: the shell, the controls, the document rows and the document
+   page, in the website's vocabulary (section headings with a rule, mono labels, control bars, chips,
+   outline and secondary buttons, quote callouts, grid tables, a drawer). Every value borrowed from the
+   website is a custom property from site-tokens.css; this file adds geometry and, in the block marked
+   EXPLORER-ONLY below, the few colours the site has no token for. Role colours are not here: they
+   come from palette.ts (one colour authority) through the `.paint` rule.
+
+   Reusable patterns, for any view (each works in both schemes, at phone width, with 24px targets):
+     .xview > h1            view title (tool-page h1), with .muted for the subtitle
+     h2                     section heading with the site's rule beneath
+     .lbl                   control-group label (sentence-case semibold sans, matching stack.html)
+     .ctrlbar               control bar panel (the site's stack.html filter panel); wraps on a phone
+     .btn                   secondary button; [aria-pressed="true"] is the selected state
+     .btn.outline           outline button (the site's drawer "Close")
+     .fx, .tg               input/select, and a checkbox with its label
+     .chip                  static chip (surface-2); .chipsm the small in-row variant
+     .fstat                 mono status line under a control bar ("Showing 1–20 of 4,210")
+     .scrollx               a box whose wide content scrolls inside it, never the page
+     .gridtable             a table drawn as the site's grid rows (mono caps header, rules between)
+     .drawer                right-hand panel (the site's stack.html dossier); a full-width sheet on a phone
+     .callout / blockquote  quote callout with a 2px rule on the left
+   The matrix-specific patterns (row header, column header, cell, legend, caption) are in matrix.css. */
+
+/* ── EXPLORER-ONLY TOKENS ─────────────────────────────────────────────────────────────────────
+   Colours the explorer needs and the website does not define. Built from site tokens with
+   color-mix where the site has a fitting hue; literal only where it has none (green for "relevant",
+   amber for "borderline" and for the model-written spans, indigo for the regex-written spans). Each
+   literal pair is AA (4.5:1) on --bg, --surface and a 10% tint of itself, in its scheme. */
+:root {
+  --warn: var(--accent-ink);                                        /* errors, drift, "irrelevant" */
+  --warn-bg: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --ok: #1d6b43;                                                    /* "relevant" */
+  --caution: #7a4f05;                                               /* "borderline", flags */
+  /* The two span PRODUCERS (DocPage header comment). Every piece of document text on the doc page is
+     tinted by who produced it, and the two hues are far apart on purpose: a reviewer must never have
+     to work out whether a span is something a model wrote or something a regex found. Indigo for the
+     regex rather than the old teal, which the site's links now own. */
+  --judge: #7a4f05;                                                 /* model output: warm */
+  --matcher: #4646a0;                                               /* regex output: indigo */
+  --tint-ok: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  --tint-caution: color-mix(in srgb, var(--caution) 10%, var(--surface));
+  --tint-judge: color-mix(in srgb, var(--judge) 8%, var(--surface));
+  --tint-matcher: color-mix(in srgb, var(--matcher) 8%, var(--surface));
+  --rule-judge: color-mix(in srgb, var(--judge) 45%, var(--surface));
+  --rule-matcher: color-mix(in srgb, var(--matcher) 45%, var(--surface));
+  --row-hover: color-mix(in srgb, var(--link) 6%, var(--surface));
+  --row-hl: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  /* matrix: the hatch of an empty cell and the selected-cell ring */
+  --hatch: color-mix(in srgb, var(--border) 60%, transparent);
+  --sel-ring: var(--accent);
+  /* structural grey of "no graded role" marks (dots, the placeholder chip) */
+  --norole: var(--muted);
+  --norole-fill: color-mix(in srgb, var(--muted) 40%, var(--surface));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ok: #86d9a8;
+    --caution: #f0c36e;
+    --judge: #f0c36e;
+    --matcher: #b4b4f5;
+  }
+}
+:root[data-theme="dark"] {
+  --ok: #86d9a8;
+  --caution: #f0c36e;
+  --judge: #f0c36e;
+  --matcher: #b4b4f5;
+}
+
+/* ── data colours: the `.paint` switch ────────────────────────────────────────────────────────
+   palette.ts sets --pf (fill), --pi (ink), --pe (edge) and their dark twins --pf-d, --pi-d, --pe-d as
+   inline custom properties (cellStyle, chipStyle, markStyle, flatStyle). These rules pick the pair of
+   the scheme in force as --f, --i and --e. `.paint` (an HTML box) also paints with them: background,
+   text and border. `.paint-mark` (SVG, or anything that paints itself) only selects; its own rule uses
+   var(--f) / var(--e) for fill and stroke. A new view gets both schemes by adding one of the two
+   classes and spreading one of the palette helpers into style. */
+.paint, .paint-mark { --f: var(--pf); --i: var(--pi); --e: var(--pe, var(--pf)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.paint, .paint-mark) { --f: var(--pf-d); --i: var(--pi-d); --e: var(--pe-d, var(--pf-d)); }
+}
+:root[data-theme="dark"] :is(.paint, .paint-mark) { --f: var(--pf-d); --i: var(--pi-d); --e: var(--pe-d, var(--pf-d)); }
+.paint { background-color: var(--f); color: var(--i); border-color: var(--e); }
+
+/* ── shell ──────────────────────────────────────────────────────────────────────────────────── */
+.app { position: relative; min-height: 100vh; padding-top: var(--header-h); display: flow-root; }
+.page, .xfootwrap {
+  position: relative;
+  max-width: var(--content-max-tool); margin: 0 auto; padding-left: var(--gutter-tool); padding-right: var(--gutter-tool);
+}
+.page { font-size: 13.5px; line-height: 1.55; padding-top: 14px; padding-bottom: 48px; overflow-wrap: break-word; }
+.page p { text-wrap: pretty; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* In the mobile menu, mark the explorer's own entry as the current page. */
+.site-ribbon a.site-nav-self {
+  color: var(--heading); text-decoration: none; font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent); padding-left: 8px; margin-left: -10px;
+}
+.site-ribbon a.site-nav-self::after { content: ' · here'; font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 400; color: var(--muted); }
+.site-menu-panel a.site-nav-self { margin-left: 0; }
+
+/* The explorer's four-part segmented view switcher (`Models | Techniques | Documents | Data quality`)
+   spanning the content column. Sits directly under the fixed site ribbon (or at top: 0 in embedded
+   mode), with no duplicate white header chrome. */
+.xbar {
+  position: relative; z-index: 5;
+  padding: 16px 0 0;
+  font-family: var(--font-nav); -webkit-font-smoothing: antialiased;
+}
+.xbar-in {
+  max-width: var(--content-max-tool); margin: 0 auto;
+  padding-left: var(--gutter-tool); padding-right: var(--gutter-tool);
+}
+.xnav {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  overflow: hidden; background: var(--surface-2);
+}
+.xnav a {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 8px 12px; white-space: nowrap;
+  font-size: 14px; line-height: 1.3; font-weight: 500;
+  color: var(--heading); text-decoration: none;
+  border-right: 1px solid var(--border);
+  transition: background 110ms ease, color 110ms ease;
+}
+.xnav a:last-child { border-right: 0; }
+.xnav a:hover { background: color-mix(in srgb, var(--heading) 7%, var(--surface-2)); }
+.xnav a:focus-visible { outline-offset: -2px; }
+.xnav a[aria-current="page"] { background: var(--heading); color: var(--surface); font-weight: 600; }
+
+/* Embedded mode (`?embed=1`, embed.ts): no copy of the site ribbon, so no space is kept for it; the
+   bar above becomes the top of the page. */
+:root[data-embed] { --header-h: 0px; }
+
+/* The provenance lines, first in the page footer. */
+.xprov { flex: 1 1 100%; }
+.dataline { font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.5; color: var(--muted); margin: 0 0 2px; }
+.dataline a { color: var(--muted); text-decoration-color: var(--border-strong); display: inline-block; min-height: 24px; line-height: 24px; }
+.dataline a:hover { color: var(--link); }
+
+.xfootwrap { margin-top: 8px; padding-bottom: 40px; }
+
+/* "How to read this": the section below a view's table or list (counting rule, caveats, who labelled
+   the documents, the roles legend). A short list, read after the data. */
+.howto { margin-top: 28px; max-width: 110ch; font-size: var(--fs-ui); line-height: 1.55; }
+.howto > ul { margin: 6px 0 8px; padding-left: 1.2em; }
+.howto > ul > li { margin: 4px 0; }
+.howto > ul > li > b:first-child { color: var(--heading); }
+/* The one or two sentences above a table or list: what it shows and what the labels are. */
+.vintro { font-size: var(--fs-ui); line-height: 1.5; max-width: 110ch; margin: 4px 0 6px; }
+.xfoot-note { flex: 1 1 100%; margin: 0; max-width: 110ch; }
+
+.loading { padding: 3rem 0; color: var(--muted); }
+.err { padding: 2rem 0; color: var(--ink); max-width: 70ch; }
+.err h1 { color: var(--warn); }
+.nojs { max-width: 70ch; margin: 64px auto; padding: 0 var(--gutter-phone); font-size: var(--fs-body); line-height: 1.6; }
+
+/* ── type ───────────────────────────────────────────────────────────────────────────────────── */
+/* h1: the site's tool-page title (stack.html:57); h2: its section heading with a rule (index.html:56). */
+h1 { font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 8px; text-wrap: balance; }
+h1 .muted { font-weight: 500; font-size: 0.6em; letter-spacing: 0; }
+h2 {
+  font-size: var(--fs-h2-tile); line-height: 1.3; font-weight: 700;
+  margin: 32px 0 12px; padding: 0 0 8px; border-bottom: 1px solid var(--tile-rule);
+}
+h2 .muted { font-weight: 400; font-size: 13px; letter-spacing: 0; }
+h3 { font-size: 14px; line-height: 1.3; font-weight: 700; color: var(--heading); margin: 16px 0 6px; }
+section { margin-bottom: 4px; }
+code { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 0 4px; border-radius: var(--radius-sm); }
+.muted { color: var(--muted); font-weight: 400; }
+.warn { color: var(--warn); }
+/* Control-group label (sentence-case semibold sans, matching stack.html). */
+.lbl { font-size: 12px; font-weight: 600; color: var(--heading); }
+details > summary { cursor: pointer; color: var(--link); min-height: 24px; display: list-item; }
+details > summary:hover { color: var(--link-hover); }
+
+/* ── controls ───────────────────────────────────────────────────────────────────────────────── */
+/* Control bar (stack.html:64). */
+.ctrlbar, .filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  padding: 10px 14px; margin: 0 0 8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+}
+/* Secondary button (stack.html:97); every <button class="chip"> of the views is one. */
+.btn, button.chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 26px; min-width: 24px;
+  font-size: var(--fs-button); font-weight: 700; line-height: 1.2; white-space: nowrap;
+  color: var(--heading); background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); padding: 4px 9px; cursor: pointer;
+}
+.btn:hover, button.chip:hover { border-color: var(--link); }
+.btn[aria-pressed="true"], button.chip[aria-pressed="true"] { background: var(--heading); border-color: var(--heading); color: var(--surface); }
+/* Outline button (stack.html:229). */
+.btn.outline { background: none; border-color: var(--link); color: var(--link); font-weight: 400; font-size: 12px; }
+.btn.outline:hover { color: var(--link-hover); border-color: var(--link-hover); }
+/* A row of toggles that belong together. */
+.btngroup { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+/* Inline year-interval slider control (shared by Models, Techniques, Documents).
+   Fixed width at all times (fixed-width readout + permanently reserved `.yr-extras` slot hidden via
+   visibility) so narrowing the range never resizes the control or wraps it onto a new row mid-drag. */
+.yr-ctrl {
+  display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 8px 10px;
+}
+.yr-extras { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.yr-extras.is-hidden { visibility: hidden; pointer-events: none; }
+.yr-val {
+  display: inline-block; min-width: 74px;
+  font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; color: var(--heading);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.yr-slider {
+  position: relative; width: 140px; height: 24px;
+  display: inline-flex; align-items: center; flex: none;
+  touch-action: none;
+}
+.yr-rail {
+  position: absolute; left: 0; right: 0; height: 4px;
+  border-radius: 2px; background: var(--border-strong); pointer-events: none;
+}
+.yr-fill {
+  position: absolute; height: 4px; border-radius: 2px;
+  background: var(--heading); pointer-events: none;
+}
+.yr-slider input[type="range"] {
+  position: absolute; left: 0; right: 0; width: 100%; height: 24px; margin: 0;
+  background: none; pointer-events: none;
+  -webkit-appearance: none; appearance: none;
+}
+.yr-slider input[type="range"]:focus-visible { outline: none; }
+.yr-slider input[type="range"]::-webkit-slider-thumb {
+  pointer-events: auto; -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--surface); border: 2.5px solid var(--heading);
+  cursor: grab;
+}
+.yr-slider input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; }
+.yr-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--link); outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--selection);
+}
+.yr-slider input[type="range"]::-moz-range-thumb {
+  pointer-events: auto; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--surface); border: 2.5px solid var(--heading);
+  cursor: grab;
+}
+.yr-slider input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--link); outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--selection);
+}
+.yr-reset {
+  border: 0; background: none; padding: 2px 3px; min-height: 24px;
+  font-size: 12px; font-weight: 500; color: var(--link); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.yr-reset:hover { color: var(--link-hover); }
+.yr-undated { font-size: 12px; color: var(--muted); gap: 4px; }
+.yr-undated input { width: 14px; height: 14px; }
+.filters .freset { margin-left: auto; }
+
+/* Input and select (stack.html:86). */
+.fx {
+  font-size: var(--fs-ui); min-height: 28px; padding: 4px 8px; max-width: 220px;
+  border: 1px solid var(--border-strong); background: var(--surface-input); color: var(--ink);
+  border-radius: var(--radius-sm);
+}
+.fx.grow { flex: 1 1 220px; max-width: none; }
+.tg { font-size: var(--fs-ui); color: var(--ink); display: inline-flex; align-items: center; gap: 5px; min-height: 26px; cursor: pointer; }
+.tg input { accent-color: var(--link); width: 16px; height: 16px; margin: 0; }
+.fstat { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted); margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.nodesel b { color: var(--heading); }
+
+/* Static chips (stack.html:205). */
+.chipsm {
+  display: inline-block; font-size: var(--fs-label); line-height: 1.3; padding: 1px 6px; flex: none;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--heading);
+}
+/* The two attribution bases, distinguished on the doc page only (row lists pass no basis and get
+   the plain chip). An affiliation chip is a claim about the document's own text, so it carries the
+   quote in its tooltip and a dotted underline to say "there is evidence behind this"; a channel chip
+   is a fact about how the doc arrived and gets a solid left rule instead. Deliberately weak signals —
+   the basis is a qualifier on the chip, not a second dimension competing with the org. */
+.chipsm.org { border-color: var(--border-strong); }
+.chipsm.org.basis-affiliation { border-bottom: 1px dashed var(--heading); }
+.chipsm.org.basis-channel { border-left: 3px solid var(--heading); }
+a.chipsm, .chipsm a { text-decoration: none; }
+
+/* The vocabulary level chip ("series", "generation", "family"), drawn by the shared `KindChip` on
+   the model page header, the children row, the matrix drawer and the models-touched lists. */
+.kindchip {
+  display: inline-block; font-family: var(--font-mono); font-size: 11px;
+  padding: 1px 6px; border-radius: var(--radius-sm); white-space: nowrap;
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--muted); font-weight: 500;
+  vertical-align: middle;
+}
+.kindchip.sm { padding: 0 5px; }
+
+/* Role chips: geometry only. The three colours come from palette.ts's `roleChip` through `.paint`;
+   the border is 1px transparent here so that every chip, including the `.norole` placeholder, is the
+   same size whatever paints it. */
+.rb {
+  display: inline-block; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; line-height: 1.4;
+  padding: 0 5px; border: 1px solid transparent; border-radius: var(--radius-sm); white-space: nowrap; vertical-align: middle;
+}
+.rb b { margin-left: 4px; font-weight: 700; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.rbs { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; }
+
+/* ── shared layout helpers ──────────────────────────────────────────────────────────────────── */
+.scrollx { overflow-x: auto; max-width: 100%; }
+/* A table drawn as the site's grid rows (stack.html:237-243). */
+.gridtable, .vtable { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); }
+.gridtable th, .vtable th {
+  text-align: left; font-size: var(--fs-label); color: var(--heading); font-weight: 600;
+  padding: 4px 10px 6px 0; border-bottom: 1px solid var(--border-strong); vertical-align: bottom;
+}
+.gridtable td, .vtable td { border-top: 1px solid var(--border); padding: 6px 10px 6px 0; vertical-align: top; }
+.gridtable .num, .vtable .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Side drawer (stack.html:1059); `.mdrawer` in matrix.css is one. Unlike the site's, it starts under
+   the ribbon (and sits below it), so the site navigation and its menus stay usable while it is open. */
+.drawer {
+  position: fixed; top: var(--header-h); right: 0; bottom: 0; width: min(600px, 94vw); z-index: 14;
+  background: var(--bg); border-left: 1px solid var(--border-strong); box-shadow: var(--shadow);
+  padding: 20px clamp(14px, 4vw, 24px) 16px; overflow: auto;
+}
+/* Quote callout (stack.html:252-256). */
+blockquote {
+  margin: 3px 0 3px 10px; padding: 2px 0 2px 10px; border-left: 2px solid var(--link);
+  font-size: var(--fs-ui); line-height: 1.48; font-style: italic; color: var(--ink);
+  min-width: 0; overflow-wrap: anywhere;   /* quotes can be table rows with no spaces */
+}
+
+/* ── document rows (DocList.tsx) ────────────────────────────────────────────────────────────── */
+.listcount { font-family: var(--font-mono); font-size: var(--fs-label); margin: 0 0 6px; }
+.listbox { overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+/* DocList height modes (see `DocListHeight`). One declaration site, so a new surface picks a mode
+   instead of adding another `.listbox.<something>` override to its own stylesheet. */
+.listbox.h-viewport { height: calc(100vh - 180px); min-height: 320px; } /* the list IS the page (/docs) */
+.listbox.h-short { height: 360px; }                                      /* a section of a longer page */
+.listbox.h-fill { height: auto; flex: 1 1 auto; min-height: 0; }         /* fills a flex parent (drawer) */
+.listbox.h-capped { height: auto; max-height: 62vh; }                    /* short draw under other panels */
+/* Row height is fixed by DOC_ROW_HEIGHT (62px) for the windowing; two lines fit in it. */
+.drow { padding: 6px 12px; border-bottom: 1px solid var(--border); overflow: hidden; }
+.drow:hover { background: var(--row-hover); }
+.drow1 { display: flex; align-items: baseline; gap: 6px; min-height: 24px; }
+.dtitle { font-size: 13.5px; font-weight: 600; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-underline-offset: 3px; }
+.drow2 { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: var(--fs-label); color: var(--muted); white-space: nowrap; min-height: 22px; }
+.drow2 a { color: var(--muted); }
+.drow2 a:hover { color: var(--link); }
+.dauth { max-width: 240px; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.ddate { font-family: var(--font-mono); font-variant-numeric: tabular-nums; flex: none; }
+/* The badge strip is the first thing to lose space in a narrow container (the matrix drawer), and a
+   hard `overflow: hidden` sliced a chip down the middle, which reads as a broken chip rather than as
+   a truncated list. The mask fades the cut instead; it is inert whenever the strip fits. */
+.dbadges {
+  display: flex; gap: 8px; align-items: center; overflow: hidden; flex: 1 1 auto;
+  -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, var(--ink) calc(100% - 16px), transparent);
+}
+.nbadge { display: inline-flex; align-items: center; gap: 3px; }
+.nname { font-size: var(--fs-label); color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.dcount { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-label); flex: none; font-variant-numeric: tabular-nums; }
+/* DocList in click mode: a <button> that has to sit in the row like the <a> does. */
+.linkish { font: inherit; font-size: 13.5px; font-weight: 600; background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 38%, transparent); text-underline-offset: 3px; }
+.linkish:hover { color: var(--link-hover); text-decoration-color: currentColor; }
+.emptynote { padding: 2rem; font-size: var(--fs-ui); text-align: center; }
+
+/* ── document page (DocPage.tsx) ────────────────────────────────────────────────────────────── */
+.docpage { max-width: 1000px; }
+.docpage h1 { font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; margin-top: 6px; }
+.dhead { padding-bottom: 6px; }
+.back { font-size: var(--fs-ui); display: inline-flex; align-items: center; min-height: 24px; }
+.dauthors { font-size: 13.5px; color: var(--ink); margin: 2px 0; }
+.dmeta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: var(--fs-ui); color: var(--muted); margin-top: 6px; }
+.dmeta > a { display: inline-flex; align-items: center; min-height: 24px; }
+/* A long organisation or channel name wraps inside its chip rather than pushing the page wider. */
+.dmeta > .chipsm { flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
+.sub { font-size: var(--fs-ui); margin: 6px 0; }
+
+.screen { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; font-size: var(--fs-ui); }
+.verdictpair { display: inline-flex; align-items: baseline; gap: 6px; }
+.verdict {
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 1px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: var(--surface-2); color: var(--muted); flex: none;
+}
+.verdict.relevant { color: var(--ok); background: var(--tint-ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--surface)); }
+.verdict.borderline { color: var(--caution); background: var(--tint-caution); border-color: color-mix(in srgb, var(--caution) 45%, var(--surface)); }
+.verdict.irrelevant { color: var(--warn); background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 45%, var(--surface)); }
+.screenwhy { font-size: var(--fs-ui); color: var(--ink); max-width: 90ch; }
+.standin { font-size: var(--fs-ui); color: var(--ink); background: var(--tint-caution); border-left: 3px solid var(--caution); padding: 6px 10px; margin: 8px 0; }
+.notgraded { font-size: var(--fs-ui); color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border-strong); padding: 7px 10px; }
+
+.rolestbl { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); }
+.rolestbl td { border-top: 1px solid var(--border); padding: 8px 10px 8px 0; vertical-align: top; }
+.rnode { width: 200px; font-weight: 600; }
+.rid { font-family: var(--font-mono); font-size: var(--fs-caps); font-weight: 400; }
+/* Four chips of 4–6 characters plus their strength digits fit on one line at 250px. */
+.rbadges { width: 250px; }
+.rev summary { font-size: var(--fs-ui); }
+.evq { margin: 8px 0 8px 4px; }
+.evq:first-of-type { margin-top: 6px; }
+/* Each quote carries its own role chips (DocPage `QuoteRoles`), indented to the quote's rule below. */
+.evroles { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: var(--fs-label); margin: 0 0 3px 10px; }
+.evunknown { font-family: var(--font-mono); font-size: var(--fs-label); }
+
+/* Span origin: who produced this piece of document text. One label class, two hues. The label is
+   always present — not a hover affordance — because "an LLM asserted this span exists" and "a regex
+   matched here" support completely different conclusions about the run. */
+.origin {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  padding: 0 5px; border-radius: var(--radius-sm); white-space: nowrap; flex: none; vertical-align: middle; border: 1px solid; cursor: help;
+}
+.origin.judge { color: var(--judge); border-color: var(--rule-judge); background: var(--tint-judge); }
+.origin.matcher { color: var(--matcher); border-color: var(--rule-matcher); background: var(--tint-matcher); }
+/* A judge span: italic quote in the warm hue's rule, with its label to the left. */
+.judgeq { display: flex; align-items: baseline; gap: 6px; }
+.judgeq > blockquote { flex: 1; border-left-color: var(--rule-judge); }
+.judgeq > .origin { align-self: flex-start; margin-top: 3px; }
+/* The back-reference that replaces a quote already shown on an earlier row (`quoteOwner`). */
+.evsame { display: flex; align-items: baseline; gap: 6px; font-size: var(--fs-ui); color: var(--muted); margin: 2px 0 2px 10px; padding-left: 8px; border-left: 2px dashed var(--rule-judge); }
+/* A weak-bucket form: a dotted rule in the MATCHER hue, never a warm tint (that would put the
+   matcher's least reliable output in the judge's colour family). */
+.sform.weakform { color: var(--muted); text-decoration: underline dotted var(--matcher); text-underline-offset: 3px; }
+.noquote { font-size: var(--fs-ui); }
+.rnote { font-size: var(--fs-ui); color: var(--ink); margin-top: 4px; }
+.plainlist { margin: 4px 0; padding-left: 18px; font-size: var(--fs-ui); }
+.plainlist li { margin-bottom: 6px; }
+.plainlist li > a { display: inline-block; min-height: 24px; }
+
+/* mentions grid */
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.mnode { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px 9px; background: var(--surface); }
+.mname { font-size: 13px; font-weight: 600; }
+.mforms { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sform { font-family: var(--font-mono); font-size: var(--fs-label); background: var(--surface-2); border-radius: var(--radius-sm); padding: 0 5px; }
+.sform b { margin-left: 3px; color: var(--muted); font-weight: 500; }
+.weakh { color: var(--muted); }
+
+/* annotation provenance */
+.prov { margin-top: 24px; }
+.provgrid { display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-ui); }
+.provgrid b { font-size: var(--fs-label); color: var(--heading); font-weight: 600; margin-right: 6px; }
+.flagchip {
+  display: inline-block; font-family: var(--font-mono); font-size: var(--fs-label); padding: 0 5px; margin-right: 4px;
+  color: var(--caution); background: var(--tint-caution); border: 1px solid color-mix(in srgb, var(--caution) 40%, var(--surface)); border-radius: var(--radius-sm);
+}
+
+/* ── not found ──────────────────────────────────────────────────────────────────────────────── */
+.notfound { padding: 1.5rem 0 2.5rem; max-width: 70ch; }
+.notfound p { font-size: var(--fs-body); }
+.notfound > a { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* ── phone ──────────────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 759px) {
+  .page, .xfootwrap { padding-left: 16px; padding-right: 16px; }
+  /* Segmented view switcher on tablets/phones: 44px touch targets; wraps to 2×2 below 560px so
+     "Data quality" is never clipped. */
+  .xbar { padding-top: 12px; }
+  .xbar-in { padding-left: 16px; padding-right: 16px; }
+  .xnav a { min-height: 44px; padding: 8px 10px; font-size: 13.5px; }
+  .yr-ctrl { flex-wrap: wrap; width: 100%; padding-top: 4px; border-top: 1px solid var(--border); }
+  .yr-extras.is-hidden { display: none; }
+  .yr-slider { flex: 1 1 120px; width: auto; }
+  .filters .freset { margin-left: 0; }
+  h1 { font-size: 24px; }
+  .docpage h1 { font-size: 20px; }
+  .fx { max-width: 100%; flex: 1 1 140px; }
+  .ctrlbar, .filters { padding: 8px 10px; }
+  .drawer { width: 100%; border-left: 0; }
+  /* The roles table reflows into stacked blocks: node, chips, evidence. */
+  .rolestbl, .rolestbl tbody, .rolestbl tr, .rolestbl td { display: block; width: auto; }
+  .rolestbl tr { border-top: 1px solid var(--border); padding: 8px 0; }
+  .rolestbl td { border-top: 0; padding: 2px 0; }
+  /* Document rows: the title wraps to two lines and the meta line wraps instead of clipping; the
+     row is a fixed DOC_ROW_HEIGHT_PHONE (DocList.tsx) tall. */
+  .drow { padding: 6px 10px; }
+  .drow1 { align-items: flex-start; min-height: 0; }
+  .dtitle, .linkish.dtitle {
+    white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    line-height: 20px; overflow: hidden;
+  }
+  /* The meta line becomes a small grid: authors; date, channel and model count; organisation (+n);
+     the badges, which wrap two or three to a line. */
+  .drow2 {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center;
+    white-space: normal; margin-top: 4px;
+  }
+  .drow2 > * { min-height: 24px; display: inline-flex; align-items: center; min-width: 0; }
+  .drow2 > .dauth { grid-column: 1 / -1; grid-row: 1; display: block; max-width: 100%; white-space: nowrap; line-height: 24px; }
+  .drow2 > .ddate { grid-column: 1; grid-row: 2; }
+  .drow2 > .chipsm:not(.org) { grid-column: 2; grid-row: 2; justify-self: start; }
+  .drow2 > .dcount { grid-column: 4; grid-row: 2; margin-left: 0; }
+  .drow2 > .chipsm.org { grid-column: 1 / 4; grid-row: 3; justify-self: start; }
+  .drow2 > .chipsm.org + .muted { grid-column: 4; grid-row: 3; }
+  .drow2 > .dbadges {
+    grid-column: 1 / -1; grid-row: 4; flex-wrap: wrap; gap: 0 10px; overflow: visible;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .drow2 .chipsm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; line-height: 20px; }
+  .nbadge { min-height: 24px; white-space: nowrap; }
+  .nname { max-width: 110px; white-space: nowrap; }
+}
+@media (max-width: 559px) {
+  .xnav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xnav a:nth-child(2n) { border-right: 0; }
+  .xnav a:nth-child(n + 3) { border-top: 1px solid var(--border); }
+}

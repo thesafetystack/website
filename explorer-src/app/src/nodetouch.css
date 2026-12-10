@@ -1,0 +1,9 @@
+/* Styles for NodeTouchSummary.tsx — the shared org/person "models named" list. Owned by the
+   component that imports it, same one-file-per-surface convention as the pages. */
+
+.nodetouch { margin-top: 14px; }
+.touchlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-width: 680px; }
+.touchlist li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-ui); min-height: 30px; padding: 3px 0; border-top: 1px solid var(--border); }
+.touchlist li.more { color: var(--muted); border-top: 1px solid var(--border); }
+.touchlist li .kindchip { flex: none; }
+.touchcount { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-label); font-variant-numeric: tabular-nums; flex: none; }

@@ -1,0 +1,5 @@
+# Without this file `ruff format` defaults to 88 columns and disagrees with every line of
+# export.py — which was written to ~105, matching the SQL and the comment blocks
+# that carry most of the file's meaning. Pinning the width here makes `ruff format --check` a
+# usable gate for this directory instead of a 400-line reflow diff. Scope is export/ only.
+line-length = 110

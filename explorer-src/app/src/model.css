@@ -1,0 +1,82 @@
+/* Styles for ModelPage.tsx and its Timeline. One CSS file per page (styles.css stays the shared
+   shell). No role colour here: bar segments and timeline dots are painted from palette.ts through
+   `.paint`. What is here is geometry, plus the NON-role greys — "no graded role" and the timeline's
+   own furniture — which must read as structure rather than as an eleventh role. */
+
+.modelpage { max-width: 1100px; }
+
+/* ── header ─────────────────────────────────────────────────────────────────────────────────── */
+.mhead { padding-bottom: 4px; }
+.mcrumbs { font-size: var(--fs-ui); margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; }
+.mcrumbs a { display: inline-flex; align-items: center; min-height: 24px; }
+.modelpage h1 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.mid { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted); font-weight: 400; letter-spacing: 0; }
+.mgloss { font-size: var(--fs-body); line-height: 1.6; margin: 6px 0 8px; max-width: 78ch; }
+.mfacts { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: var(--fs-ui); }
+.mfact b { font-size: var(--fs-label); color: var(--heading); font-weight: 600; margin-right: 6px; }
+.mfact a { display: inline-block; min-height: 24px; }
+.mnote { font-size: var(--fs-ui); margin: 6px 0 0; max-width: 100ch; }
+.mstats { font-size: var(--fs-ui); margin: 4px 0; font-variant-numeric: tabular-nums; }
+
+/* ── children ───────────────────────────────────────────────────────────────────────────────── */
+.mkids { display: flex; flex-wrap: wrap; gap: 6px; }
+.mkid {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-size: var(--fs-ui);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 2px 6px 2px 9px;
+  background: var(--surface); text-decoration: none; color: var(--link);
+}
+.mkid:hover { border-color: var(--link); background: var(--row-hover); }
+/* The chronological sort key, shown so the order reads as a lineage rather than as a shuffle.
+   Italic when it came from the corpus instead of the vocabulary (ModelPage `ChildDate`). */
+.mkdate { font-family: var(--font-mono); font-size: var(--fs-caps); color: var(--muted); font-variant-numeric: tabular-nums; }
+.mkdate.fromdoc { font-style: italic; }
+.mkid b {
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-label); color: var(--heading);
+  background: var(--surface-2); border-radius: var(--radius-sm); padding: 0 6px; font-weight: 600;
+}
+
+/* ── role distribution (bar rows as stack.html:280-284) ─────────────────────────────────────── */
+.rolebars { margin-top: 4px; }
+.rbar { display: grid; grid-template-columns: 190px 1fr 60px; align-items: center; gap: 10px; min-height: 22px; }
+.rbar.empty .rbname { color: var(--muted); }   /* quieter by token, not by opacity (AA) */
+.rbname { font-size: var(--fs-ui); display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rbcode { font-family: var(--font-mono); font-size: var(--fs-caps); color: var(--muted); }
+.rbtrack { display: flex; height: 16px; border-radius: 2px; overflow: hidden; background: var(--bar-track); }
+.rbseg { font-family: var(--font-mono); font-size: var(--fs-caps); font-weight: 700; text-align: center; line-height: 16px; overflow: hidden; }
+.rbn { text-align: right; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ── timeline ───────────────────────────────────────────────────────────────────────────────── */
+/* The SVG is a fixed 980px; on a narrow screen it scrolls inside .tlscroll, never the page. Dots are
+   pointer shortcuts only: every dot's document is also in the list under the timeline, which is the
+   keyboard route to them. */
+.tlwrap { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 6px 0 8px; max-width: 100%; }
+.tlscroll { overflow-x: auto; }
+.tlsvg { display: block; }
+.tlgrid { stroke: var(--border); stroke-width: 1; }
+.tlyear { font-family: var(--font-mono); font-size: var(--fs-caps); fill: var(--muted); font-variant-numeric: tabular-nums; }
+.tlband { font-size: 11px; font-weight: 500; fill: var(--muted); }
+.tlyearband { fill: var(--bar-track); }
+/* A dot with a role: translucent fill by strength, a ring in the role's mark colour (3:1). */
+.tldot { cursor: pointer; }
+.tldot.paint-mark { fill: var(--f); stroke: var(--e); stroke-width: 0.6; }
+.tldot.paint-mark:hover { stroke: var(--ink); stroke-width: 1.2; }
+/* Mention-only defaults: a structural grey, not the `mentioned` hue — the doc carries no graded role
+   at all, which is a different statement from "graded as mentioned". */
+.tldot.norole { fill: var(--norole-fill); stroke: var(--norole); stroke-width: 0.6; }
+.tldot.hollow { fill: var(--surface); stroke-width: 1.4; }
+.tldot.hollow.paint-mark { fill: var(--surface); stroke: var(--e); }
+.tldot.hollow.norole { fill: var(--surface); stroke: var(--norole); }
+.tlmark { cursor: pointer; }
+.tlmark line { stroke: var(--e); }
+.tlmark rect { fill: var(--f); }
+.tlmlabel { font-size: var(--fs-caps); fill: var(--ink); }
+.tlmark:hover .tlmlabel { fill: var(--link); }
+.tllegend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-label); padding: 6px 12px 0; align-items: center; }
+.tllegend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--norole-fill); border: 1px solid var(--norole); margin-right: 5px; vertical-align: middle; }
+.tllegend i.hollow { background: var(--surface); border: 1.4px solid var(--norole); }
+.tllegend i.lgtick { width: 3px; height: 12px; border-radius: 0; border: 0; background: var(--f); }
+
+@media (max-width: 759px) {
+  .rbar { grid-template-columns: 112px 1fr 44px; gap: 6px; }
+  .rbname { flex-direction: column; gap: 0; }
+}

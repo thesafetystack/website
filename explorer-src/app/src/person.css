@@ -1,0 +1,4 @@
+/* Styles for PersonPage.tsx. One CSS file per page (styles.css stays the shared shell). */
+
+.personpage { max-width: 1000px; }
+.personpage > .warn { max-width: 80ch; font-size: var(--fs-ui); line-height: 1.5; margin: 6px 0 4px; color: var(--ink); border-left: 3px solid var(--warn); background: var(--warn-bg); padding: 6px 10px; }

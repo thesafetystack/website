@@ -1,0 +1,5 @@
+# app/ is its own pnpm workspace root, with this package as its only member. Without this file pnpm
+# looks for a workspace root in the parent directories, and a checkout placed inside another pnpm
+# workspace would be installed as part of that one.
+packages:
+  - .

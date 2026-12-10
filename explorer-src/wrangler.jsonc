@@ -1,0 +1,23 @@
+// Cloudflare Workers static-assets deployment of the explorer: the Vite build in app/dist (the app and
+// the data files under data/), no edge code. No account id or credentials here: wrangler resolves the
+// account from the operator's `wrangler login` session at deploy time. README.md has the sequence
+// before a deploy ("Updating to a new release": export, tests and build, the data and page checks) and
+// what the worker name decides, the build's size and what a deploy publishes ("Deploying").
+{
+  "name": "the-safety-stack-explorer",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./app/dist",
+    // SPA fallback: a path that is not a file (a bare path hit directly; the views themselves are hash
+    // routes, so the edge sees only "/") gets index.html with status 200 instead of a 404.
+    //
+    // Interaction with data fetches: the per-document files are buckets (data/doc/<bucket>.json,
+    // data/tdoc/<bucket>.json, data/authors/<bucket>.json, the bucket a hash of the key), so a document
+    // id that is not in the release is normally absent from an existing bucket, which the app's loader
+    // (app/src/api.ts) reports as "not found". A bucket or chunk file that does not exist gets the same
+    // index.html with 200; api.ts recognises an HTML answer where it expected JSON and treats it as "not
+    // found" too. Either way the page shows its not-found view; this setting changes only what the edge
+    // returns underneath that check.
+    "not_found_handling": "single-page-application"
+  }
+}

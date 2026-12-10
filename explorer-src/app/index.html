@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
+<title>Dataset explorer — The Safety Stack</title>
+<meta name="description" content="Explore The Safety Stack dataset: which AI models its documents name and in what role, and which safety techniques they discuss, by model, document type and organisation, down to each document’s annotation.">
+<meta property="og:site_name" content="The Safety Stack">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dataset explorer — The Safety Stack">
+<meta property="og:description" content="Explore The Safety Stack dataset: which AI models its documents name and in what role, and which safety techniques they discuss, by model, document type and organisation, down to each document’s annotation.">
+<meta property="og:image" content="https://thesafetystack.ai/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safety Stack — stacked isometric layers representing AI safety techniques">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dataset explorer — The Safety Stack">
+<meta name="twitter:description" content="Explore The Safety Stack dataset: which AI models its documents name and in what role, and which safety techniques they discuss, by model, document type and organisation, down to each document’s annotation.">
+<meta name="twitter:image" content="https://thesafetystack.ai/og-image.png">
+<meta name="twitter:image:alt" content="The Safety Stack — stacked isometric layers representing AI safety techniques">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1317" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="data/core.json" as="fetch" crossorigin>
+<!-- Pre-paint colours and the theme, as on the website, so the first frame is already in the right
+     scheme: a `theme=dark|light` query parameter first (not stored), else the stored choice; and the
+     embedded mode (`embed=1`, src/embed.ts reads the same parameters). The full tokens are in
+     src/site-tokens.css. -->
+<style>:root{color-scheme:light dark}html,body{margin:0;background:#f6f4ef;color:#1f292e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}@media (prefers-color-scheme:dark){html:not([data-theme="light"]),html:not([data-theme="light"]) body{background:#0c1317;color:#dce4e8}}html[data-theme="dark"],html[data-theme="dark"] body{background:#0c1317;color:#dce4e8}</style>
+<script>(function(){var d=document.documentElement,q=null,t=null;try{q=new URLSearchParams(location.search);t=q.get('theme');if(q.get('embed')==='1')d.setAttribute('data-embed','');}catch(e){}if(t!=='dark'&&t!=='light'){t=null;try{t=localStorage.getItem('tss-theme');}catch(e){}}if(t==='dark'||t==='light')d.setAttribute('data-theme',t);})();</script>
+</head>
+<body>
+<noscript>
+  <div class="nojs">
+    <p><strong>Dataset explorer — The Safety Stack</strong></p>
+    <p>The dataset explorer needs JavaScript to load and display its data. The project is described at
+      <a href="https://thesafetystack.ai/">thesafetystack.ai</a>, and the data it shows is the
+      <a href="https://huggingface.co/datasets/thesafetystack/the-safety-stack">dataset on Hugging Face</a>.</p>
+  </div>
+</noscript>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
