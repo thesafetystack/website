@@ -1,0 +1,43 @@
+name: Explorer CI
+
+on:
+  pull_request:
+    paths:
+      - 'explorer-src/**'
+      - '.github/workflows/explorer-ci.yml'
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'explorer-src/**'
+      - '.github/workflows/explorer-ci.yml'
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: explorer-src/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve pinned pnpm
+        run: echo "PNPM=$(node -p "require('./package.json').packageManager")" >> "$GITHUB_ENV"
+      - name: Install
+        run: npx --yes "$PNPM" install --frozen-lockfile
+      - name: Unit and render tests
+        run: npx --yes "$PNPM" test
+      - name: Production build (tsc type-checks first)
+        run: npx --yes "$PNPM" build
+
+  export:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: explorer-src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Lint export scripts
+        run: uv tool run ruff@0.17.6 check export
