@@ -396,20 +396,20 @@
     return null;
   }
 
-  /* explorer.html holds the Dataset explorer in a frame. It is reached and left by ordinary page loads: pageKeyFromPath
-     does not know it, so links to it are not switched in-page, and on it the in-page switching below is not set up. */
+  /* The Dataset explorer lives natively at /explorer/ (its own Vite app with a matching site header).
+     It is reached and left by ordinary page loads rather than in-page switching. */
   const ON_EXPLORER = /(^|\/)explorer(\.html)?$/i.test(location.pathname.replace(/\/+$/, ''));
   let currentKey = ON_EXPLORER ? 'explorer' : (pageKeyFromPath(location.pathname) || 'index');
 
-  /* Clean extensionless URLs on production (GitHub Pages serves /why, /stack, /explorer, /team natively);
+  /* Clean extensionless URLs on production (GitHub Pages serves /why, /stack, /explorer/, /team natively);
      localhost and file:// keep .html hrefs so python3 -m http.server and local disk opens keep working. */
   const CLEAN_URLS = location.protocol === 'https:' && /^(www\.)?thesafetystack\.ai$/i.test(location.hostname);
   function cleanPath(pathname) {
     if (!CLEAN_URLS) return pathname;
     const p = (pathname || '/').replace(/\/+$/, '') || '/';
     if (/^\/index(\.html)?$/i.test(p)) return '/';
-    if (window.__TSS_NATIVE_EXPLORER && /^\/explorer(\.html)?$/i.test(p)) return '/explorer/';
-    const m = /^\/(why|stack|explorer|team)\.html$/i.exec(p);
+    if (/^\/explorer(\.html)?$/i.test(p)) return '/explorer/';
+    const m = /^\/(why|stack|team)\.html$/i.exec(p);
     return m ? '/' + m[1].toLowerCase() : p;
   }
   if (CLEAN_URLS) {
@@ -431,9 +431,7 @@
   const LOGO_SVG = '<svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true" style="display:block;flex:none"><polygon points="4,38 32,24 60,38 32,52" style="fill:var(--logo-slab);opacity:0.52"/><polygon points="4,28 32,14 60,28 32,42" style="fill:var(--logo-slab)"/><line x1="32" y1="4" x2="32" y2="60" style="stroke:var(--accent)" stroke-width="3.4" stroke-linecap="round"/></svg>';
   const styleQ = STYLE === 'brand' ? '?style=classic' : '';
   const pageHref = (name) => {
-    if (name === 'explorer' && window.__TSS_NATIVE_EXPLORER) {
-      return (CLEAN_URLS ? '/explorer/' : 'explorer/') + styleQ;
-    }
+    if (name === 'explorer') return (CLEAN_URLS ? '/explorer/' : 'explorer/') + styleQ;
     if (CLEAN_URLS) return (name === 'index' ? '/' : '/' + name) + styleQ;
     return name + '.html' + styleQ;
   };
@@ -493,23 +491,15 @@
   syncCurrentNav(currentKey);
 
   /* The latest release, from release.js, which the summary builder writes with each release: every footer shows its id. */
-  function syncNativeExplorer() {
-    if (!window.__TSS_NATIVE_EXPLORER) return;
-    const href = pageHref('explorer');
-    header.querySelectorAll('a[data-page="explorer"]').forEach((a) => {
-      a.setAttribute('href', href);
-    });
-  }
   function applyRelease() {
     const r = window.__TSS_RELEASE;
     if (r && /^[0-9A-Za-z._-]+$/.test(String(r.id))) {
       document.documentElement.setAttribute('data-release', String(r.id));
       document.documentElement.style.setProperty('--tss-release', '"' + r.id + '"');
     }
-    syncNativeExplorer();
   }
-  if (window.__TSS_RELEASE || window.__TSS_NATIVE_EXPLORER) applyRelease();
-  if (!window.__TSS_RELEASE && !document.getElementById('site-release-js')) {
+  if (window.__TSS_RELEASE) applyRelease();
+  else if (!document.getElementById('site-release-js')) {
     const s = document.createElement('script');
     s.id = 'site-release-js';
     s.src = new URL('release.js', (document.currentScript && document.currentScript.src) || location.href).href;
@@ -804,7 +794,7 @@
     if (u.origin !== location.origin) return;
     const key = pageKeyFromPath(u.pathname);
     if (!key) {
-      if (window.__TSS_NATIVE_EXPLORER && /(^|\/)explorer(\.html)?$/i.test(u.pathname.replace(/\/+$/, ''))) {
+      if (/(^|\/)explorer(\.html)?$/i.test(u.pathname.replace(/\/+$/, ''))) {
         const nextPath = CLEAN_URLS ? '/explorer/' : u.pathname.replace(/explorer(\.html)?$/i, 'explorer/');
         if (nextPath !== u.pathname) { e.preventDefault(); location.href = nextPath + u.search + u.hash; return; }
       }
@@ -859,28 +849,16 @@
   else window.addEventListener('load', scheduleWarm, { once: true });
 
   let explorerDataWarmed = false;
-  let explorerPreconnected = false;
   function warmExplorer() {
-    if (window.__TSS_NATIVE_EXPLORER) {
-      if (explorerDataWarmed) return;
-      explorerDataWarmed = true;
-      const saveData = navigator.connection && navigator.connection.saveData;
-      if (saveData) return;
-      // Same-origin HTTP/2 connection is already open: warm core.json and the precomputed Models
-      // snapshot (~320 KB gzipped) so clicking Dataset explorer renders immediately.
-      for (const path of ['./explorer/data/core.json', './explorer/data/matrix-initial.json']) {
-        fetch(new URL(path, location.href).href).catch(() => {});
-      }
-      return;
+    if (explorerDataWarmed) return;
+    explorerDataWarmed = true;
+    const saveData = navigator.connection && navigator.connection.saveData;
+    if (saveData) return;
+    // Same-origin HTTP/2 connection is already open: warm core.json and the precomputed Models
+    // snapshot (~320 KB gzipped) so clicking Dataset explorer renders immediately.
+    for (const path of ['./explorer/data/core.json', './explorer/data/matrix-initial.json']) {
+      fetch(new URL(path, location.href).href).catch(() => {});
     }
-    if (explorerPreconnected) return;
-    explorerPreconnected = true;
-    const href = 'https://stack-model-explorer.gavento.workers.dev';
-    const link = document.createElement('link');
-    link.rel = 'preconnect';
-    link.href = href;
-    link.crossOrigin = 'anonymous';
-    document.head.appendChild(link);
   }
 
   const onIntent = (e) => {

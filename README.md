@@ -12,7 +12,6 @@ This repository holds the website of The Safety Stack (plain static files at the
 | `Main.dc.html`, `Mobile.dc.html` | The interactive scroll walkthrough for wide and narrow windows. Lazy-loaded on demand when the front-page stack illustration is hovered/clicked. |
 | `stack.html` | The stack visualisation. |
 | `explorer-src/` | The Dataset explorer source (`export/` and `app/`), built in GitHub Actions and mounted at `/explorer/`. See `explorer-src/README.md`. |
-| `explorer.html` | Legacy iframe wrapper kept only as a fallback while branch-based GitHub Pages is active; omitted from the Actions Pages build. |
 | `nav.js` | Shared navigation ribbon, light/dark theme tokens and toggle, and instant client-side page switching across the four pages. Pass `?style=classic` to preview the earlier cream/monospace palette. |
 | `summary.json`, `summary.js` | The data of the stack visualisation. Both hold the same content. The page reads `summary.json` when it is served from a web address and `summary.js` when it is opened from disk. |
 | `release.js` | The id, date and number of documents of the release the summary files were built from, as `window.__TSS_RELEASE = {id, created_at, documents}` (about 100 bytes). `nav.js` loads it on every page, and each footer shows the release id next to the Hugging Face link. When the file is missing the footers show the value written in `nav.js`. |
