@@ -26,6 +26,16 @@ function buildDocsShards(): number {
 function precomputeInitialSnapshotsPlugin(enabled: boolean) {
   return {
     name: 'precompute-initial-snapshots',
+    transformIndexHtml() {
+      if (!enabled) return []
+      // Start fetching the route's precomputed snapshot in <head> alongside core.json and the JS
+      // bundle, saving ~40-50 ms of cold-load waterfall before main.tsx runs.
+      const code =
+        "(function(){var h=location.hash.replace(/^#\\/?/,'').split('?')[0];" +
+        "var files=!h?['data/matrix-initial.json']:h==='techniques'?['data/techniques.json','data/tech-initial.json']:[];" +
+        "for(var i=0;i<files.length;i++){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=files[i];document.head.appendChild(l);}})();"
+      return [{ tag: 'script', children: code, injectTo: 'head' as const }]
+    },
     closeBundle() {
       if (!enabled) return
       const dataIn = join(__dirname, 'public', 'data')

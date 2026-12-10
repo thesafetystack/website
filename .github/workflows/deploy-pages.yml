@@ -15,8 +15,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -35,6 +33,10 @@ jobs:
           INPUT_TAG: ${{ inputs.release_tag }}
         run: |
           if [ -n "$INPUT_TAG" ]; then
+            if [[ ! "$INPUT_TAG" =~ ^release-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              echo "Invalid release_tag (expected release-YYYY-MM-DD): $INPUT_TAG" >&2
+              exit 1
+            fi
             TAG="$INPUT_TAG"
           else
             TAG=$(curl -fsSL "https://huggingface.co/api/datasets/thesafetystack/the-safety-stack/refs" \
@@ -92,9 +94,6 @@ jobs:
           rm -f _site/explorer/_headers
           du -sh _site _site/explorer
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -103,10 +102,16 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

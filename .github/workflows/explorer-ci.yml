@@ -5,11 +5,9 @@ on:
     paths:
       - 'explorer-src/**'
       - '.github/workflows/explorer-ci.yml'
-  push:
-    branches-ignore: [main]
-    paths:
-      - 'explorer-src/**'
-      - '.github/workflows/explorer-ci.yml'
+
+permissions:
+  contents: read
 
 jobs:
   app:

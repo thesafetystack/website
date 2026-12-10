@@ -1,6 +1,6 @@
 // Precomputed full-corpus matrix snapshots (`matrix-initial.json` and `tech-initial.json`) written at
 // build time from the exact same aggregation code the views run. On a cold visit, the Models and
-// Techniques tables render immediately from ~60 KB / ~20 KB of precomputed cells while the 11 MB
+// Techniques tables render immediately from ~145 KB / ~53 KB (gzipped) of precomputed cells while the 11 MB
 // document chunks download in the background for cell drawers and year-range filtering.
 //
 // Both files are strictly verified against core.json's release tag and document count; any mismatch or

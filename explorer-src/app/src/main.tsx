@@ -15,7 +15,7 @@ if (embed.embed) document.documentElement.setAttribute('data-embed', '')
 if (embed.theme) document.documentElement.setAttribute('data-theme', embed.theme)
 
 // Start fetching the route's first-paint data before React mounts. When precomputed initial snapshots
-// exist, Models and Techniques prioritise the tiny (~60 KB / ~20 KB) snapshot alongside core.json so
+// exist, Models and Techniques prioritise the small (~145 KB / ~53 KB gzipped) snapshot alongside core.json so
 // the 11 MB document chunks never compete for first-paint bandwidth.
 const initialRoute = parseRoute(window.location.hash)
 const initialNeeds = routeNeeds(initialRoute)

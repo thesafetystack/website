@@ -41,7 +41,7 @@ export default function App() {
     loadCore().then(setCore, (e) => setError(String(e)))
   }, [])
 
-  // On Models / Techniques with precomputed snapshots: fetch the tiny (~60 KB / ~20 KB) initial
+  // On Models / Techniques with precomputed snapshots: fetch the small (~145 KB / ~53 KB gzipped) initial
   // snapshot first so the table renders immediately, then kick off the 11 MB docs chunks in the
   // background without competing for first-paint bandwidth.
   useEffect(() => {
