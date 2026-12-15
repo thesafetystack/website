@@ -23,18 +23,20 @@ This repository holds the website of The Safety Stack (plain static files at the
 | `tools/build_summary.py` | The script that builds `summary.json`, `summary.js` and `release.js` from one dataset release. |
 | `tools/SUMMARY-FORMAT.md` | The description of the summary file. |
 
-## Updating the data of the stack visualisation
+## How the data updates
 
-The two summary files and `release.js` in this repository were built from release 2026-11-22 of the dataset [thesafetystack/the-safety-stack](https://huggingface.co/datasets/thesafetystack/the-safety-stack). The stack visualisation shows newer data only after both files at the top level are replaced, and the footers show the newer release only after `release.js` is replaced with them.
+The deploy workflow runs on every push to `main` and once a day. Each run finds the newest `release-YYYY-MM-DD` tag of [thesafetystack/the-safety-stack](https://huggingface.co/datasets/thesafetystack/the-safety-stack), builds the explorer data and `summary.json`, `summary.js` and `release.js` from it, and publishes them together. It stops without publishing if they are not all from the same release. No token or commit is needed. To publish a particular release, run the workflow by hand with `release_tag`; the next scheduled run or push returns to the newest one.
+
+The copies of `summary.json`, `summary.js` and `release.js` committed here (release 2026-11-22) are only for viewing the site locally. The published site never uses them. To rebuild them:
 
 ```
 python tools/build_summary.py <release folder> <output folder>
 ```
 
-The release folder is one release of the dataset as published, with `release.json`, `data/corpus.parquet` and `taxonomies/`. The script needs Python with `duckdb` and `pyyaml`, and it was written against DuckDB 2.0. It takes about 12 seconds, and two runs on the same release give the same bytes. It has run on the releases 2026-11-02, 2026-11-08 and 2026-11-22 and has not been tried on later ones.
+The release folder is one release of the dataset as published, with `release.json`, `data/corpus.parquet` and `taxonomies/`. The script needs Python with `duckdb` and `pyyaml`; the workflow pins DuckDB 1.5.6. Two runs on the same release give the same bytes.
 
-## Weekly update
+GitHub turns off scheduled workflows in a public repository after 60 days without activity. If that happens, turn the workflow back on in the Actions tab.
 
-The weekly Railway cycle in [the-safety-stack-pipeline](https://github.com/thesafetystack/the-safety-stack-pipeline) (`tools/scheduled_run.py`, D810) runs its reviewed copy of the summary builder (`tools/build_website_summary.py`, kept in sync with `tools/build_summary.py` here) on the verified public release right after uploading to Hugging Face, validates `summary.json` and `summary.js`, and commits and pushes them to `main` when they change. On Railway, set `WEBSITE_GITHUB_TOKEN` (a GitHub fine-grained personal access token scoped to `Contents: Read and write` on this repository only) to enable it. A staged release can also be pushed by hand with `python tools/scheduled_run.py update-website --release-id <date>`.
+The weekly cycle in [the-safety-stack-pipeline](https://github.com/thesafetystack/the-safety-stack-pipeline) can also commit these three files here (`WEBSITE_GITHUB_TOKEN`, D810). The published site does not depend on it.
 
 Four things in the script are kept by hand and do not follow the data: the list of labs with their sources, the lab and model names used to tie a suspicion to a lab, the three layer definitions, and the wording of the key. They are in the settings block at the top of the script.
